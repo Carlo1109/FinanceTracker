@@ -345,8 +345,12 @@ div[class*="st-key-ft_report_card"] {
 
 /* ================================================================ info card */
 
+/* Altezza fissa: le quattro card restano uguali con o senza confronto
+   («↑ … vs prec.»), che c'è solo per alcuni periodi. */
 .ft-info-card {
-    min-height: 170px !important;
+    height: 156px !important;
+    min-height: 156px !important;
+    max-height: 156px !important;
     padding: 18px !important;
     border-radius: var(--ft-radius) !important;
     background: var(--ft-panel) !important;
@@ -367,8 +371,8 @@ div[class*="st-key-ft_report_card"] {
 }
 
 .ft-info-card-amount {
-    margin-top: auto !important;
-    padding-top: 8px;
+    /* Subito sotto il nome (prima in fondo alla card, con un vuoto in mezzo). */
+    margin-top: 4px !important;
     font-family: var(--ft-font) !important;
     font-weight: 800 !important;
     font-variant-numeric: tabular-nums;
@@ -387,6 +391,11 @@ div[class*="st-key-ft_report_card"] {
     line-height: 1.35;
     font-weight: 600;
     color: var(--ft-muted);
+    /* Una riga: la card non si allunga (testo intero al passaggio del mouse). */
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* ================================================================ categorie */
@@ -413,6 +422,95 @@ div[class*="st-key-ft_report_card"] {
 
 .ft-cat-row + .ft-cat-row {
     border-top: 1px solid var(--ft-border);
+}
+
+/* «Reset» e «Applica filtri»: stessa larghezza e altezza, su PC e telefono. */
+div[class*="st-key-"][class*="_filters__reset_btn"],
+div[class*="st-key-"][class*="_filters__apply_btn"],
+div[class*="st-key-"][class*="_filters__reset_btn"] > div,
+div[class*="st-key-"][class*="_filters__apply_btn"] > div {
+    width: 100% !important;
+}
+
+div[class*="st-key-"][class*="_filters__reset_btn"] button,
+div[class*="st-key-"][class*="_filters__apply_btn"] button {
+    width: 100% !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    max-height: 42px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+/* Filtri cambiati ma non ancora applicati (vicino ad «Applica filtri»). */
+.ft-filters-pending {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ft-accent);
+}
+
+.ft-filters-pending span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ft-accent);
+    box-shadow: 0 0 0 4px rgba(var(--ft-accent-rgb), 0.18);
+}
+
+/* Righe che si toccano (Home: categoria → Movimenti, spesa speciale → modifica). */
+.ft-cat-row.is-clickable,
+.ft-special-row.is-clickable {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 140ms ease;
+}
+
+.ft-special-row.is-clickable {
+    padding-left: 8px;
+    border-radius: 12px;
+}
+
+.ft-cat-row.is-clickable:hover,
+.ft-special-row.is-clickable:hover,
+.ft-cat-row.is-clickable.is-pressed,
+.ft-special-row.is-clickable.is-pressed {
+    background: rgba(var(--ft-accent-rgb), 0.10);
+}
+
+/* Freccia: fa capire che la riga porta da qualche parte. */
+.ft-cat-row.is-clickable::after,
+.ft-special-row.is-clickable::after {
+    content: "›";
+    color: var(--ft-muted);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+.ft-cat-row.is-clickable::after {
+    flex: 0 0 auto;
+    margin-left: -2px;
+}
+
+.ft-special-row.is-clickable {
+    position: relative;
+    padding-right: 30px;
+}
+
+.ft-special-row.is-clickable::after {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.ft-cat-row.is-clickable:focus-visible,
+.ft-special-row.is-clickable:focus-visible {
+    outline: 2px solid rgba(var(--ft-accent-rgb), 0.6);
+    outline-offset: -2px;
 }
 
 .ft-cat-icon {
@@ -1268,9 +1366,9 @@ h1 {
 }
 
 .ft-info-card {
-    height: 148px !important;
-    min-height: 148px !important;
-    max-height: 148px !important;
+    height: 138px !important;
+    min-height: 138px !important;
+    max-height: 138px !important;
     padding: 13px !important;
 }
 
@@ -1294,6 +1392,7 @@ h1 {
 
 .ft-info-card-footer {
     font-size: 11px;
+    white-space: normal;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;

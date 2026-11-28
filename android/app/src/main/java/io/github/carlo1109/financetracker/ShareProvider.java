@@ -20,6 +20,9 @@ import java.util.Locale;
  * l'app che li riceve ottiene il permesso per quel singolo file, per il
  * tempo della condivisione. Nessuna dipendenza esterna (al posto di
  * androidx FileProvider).
+ *
+ * Serve anche le copie dei file scelti per l'import (cache/picked, URI
+ * ".../picked/<nome>"): la pagina legge la copia invece del file di Drive.
  */
 public final class ShareProvider extends ContentProvider {
 
@@ -30,6 +33,32 @@ public final class ShareProvider extends ContentProvider {
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
         return dir;
+    }
+
+    private static final String PICKED = "picked";
+
+    static File pickedDir(Context context) {
+        File dir = new File(context.getCacheDir(), PICKED);
+        //noinspection ResultOfMethodCallIgnored
+        dir.mkdirs();
+        return dir;
+    }
+
+    static Uri pickedUriFor(Context context, String fileName) {
+        return new Uri.Builder()
+                .scheme("content")
+                .authority(context.getPackageName() + AUTHORITY_SUFFIX)
+                .appendPath(PICKED)
+                .appendPath(fileName)
+                .build();
+    }
+
+    /** Nome usabile come file: niente cartelle né nomi nascosti. */
+    static String safeName(String name, String fallback) {
+        if (name == null) return fallback;
+        String clean = name.replace('/', '_').replace('\\', '_').trim();
+        while (clean.startsWith(".")) clean = clean.substring(1);
+        return clean.isEmpty() ? fallback : clean;
     }
 
     static Uri uriFor(Context context, String fileName) {
@@ -53,7 +82,13 @@ public final class ShareProvider extends ContentProvider {
         if (name == null || name.isEmpty() || name.contains("/") || name.startsWith(".")) {
             throw new FileNotFoundException("percorso non valido");
         }
-        File file = new File(sharedDir(getContext()), name);
+        java.util.List<String> segments = uri.getPathSegments();
+        boolean picked = segments.size() == 2 && PICKED.equals(segments.get(0));
+        if (!picked && segments.size() != 1) {
+            throw new FileNotFoundException("percorso non valido");
+        }
+        File dir = picked ? pickedDir(getContext()) : sharedDir(getContext());
+        File file = new File(dir, name);
         if (!file.isFile()) {
             throw new FileNotFoundException(name);
         }

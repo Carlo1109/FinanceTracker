@@ -1,5 +1,39 @@
 # Changelog
 
+## v2.1.0
+
+Filtri con «Applica», collegamenti dalla Home a Movimenti e import da Drive al primo colpo sul telefono.
+
+### Funzionalità
+
+- **Applica filtri** in Home e Movimenti (telefono e PC): periodo, conti, tipo e categoria si applicano col pulsante; sul telefono la tendina si chiude. Chiudendo la tendina senza applicare tornano gli ultimi filtri applicati. La ricerca di Movimenti resta immediata
+- **Reset** accanto ad «Applica filtri»: toglie subito tutti i filtri. I due pulsanti hanno la stessa misura
+- Se cambi un filtro senza applicarlo compare «Modifiche non applicate» accanto ai pulsanti
+- **Stessi periodi in Home e Movimenti**: Tutto, Questo mese, Mese scorso, Mese specifico, Quest'anno, Intervallo personalizzato. Tolti «Ultimi 3 mesi» e «Ultimi 6 mesi» (si fanno con l'intervallo personalizzato)
+- I filtri applicati restano anche cambiando pagina (prima tornavano a «Tutto»)
+- Home: toccando una **categoria** sotto la ciambella (uscite o entrate) si apre Movimenti con quella categoria, gli stessi conti e tipi e lo stesso periodo
+- Home: toccando una **spesa speciale** si apre lo stesso riquadro «Modifica movimento» di Movimenti, sopra la Home
+
+### Interfaccia
+
+- «Mese specifico» mostra il mese per esteso come nel Report («Novembre 2026»), in Home e in Movimenti (prima «Nov 2026» e «2026-11»); anche l'esportazione Excel di Movimenti lo indica così
+- Home: le righe che si toccano (categorie, spese speciali) hanno una freccia «›»
+- Home: card «Spesa principale», «Fonte principale», «Spesa media giornaliera» e «Tasso di risparmio» più basse e sempre alte uguali, con o senza confronto col periodo prima; l'importo sta subito sotto il nome. Su PC la nota sotto (es. «41,0% delle entrate…») sta su una riga, intera al passaggio del mouse
+- PC: filtri di Movimenti su due righe come in Home (Periodo · Conti · Tipo, poi Categoria · Cerca)
+- Android: nelle date il mese è abbreviato («Nov») invece del numero
+- Android: tolta la spunta ✓ dalle voci scelte nelle tendine (spostava il testo, soprattutto nei numeri delle date): resta l'evidenziazione
+
+### Correzioni
+
+- Opzioni → Categorie: il testo del pulsante «Aggiorna» (Ricalcolo automatico) non si vedeva
+- Android: importando un file scelto da Google Drive (backup o estratto conto) il primo tentativo finiva in rosso con `NotReadableError` e bisognava sceglierlo di nuovo. Ora l'app copia prima il file nella sua memoria e lo passa alla pagina da lì
+
+### Build
+
+- Nuovi `src/components/filter_state.py` (filtri bozza/applicati con «Applica» e «Reset») e `src/components/clickable_html.py` (HTML con righe cliccabili, con gli stili dell'app)
+- Android: `MainActivity` copia i file scelti in `cache/picked`; `ShareProvider` li serve come `…/picked/<nome>`
+- `special_expenses_overview` restituisce anche l'`id` del movimento
+
 ## v2.0.0
 
 Nuova grafica, app più leggera sul telefono, pagina Report e passaggio dei dati tra PC e telefono con Google Drive.

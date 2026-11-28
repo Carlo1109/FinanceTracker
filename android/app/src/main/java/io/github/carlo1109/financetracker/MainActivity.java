@@ -336,20 +336,85 @@ public class MainActivity extends Activity {
         if (pendingFileCallback == null) {
             return;
         }
-        Uri[] result = null;
+        ValueCallback<Uri[]> callback = pendingFileCallback;
+        pendingFileCallback = null;
+        Uri[] chosen = null;
         if (resultCode == RESULT_OK && data != null) {
             ClipData clip = data.getClipData();
             if (clip != null && clip.getItemCount() > 0) {
-                result = new Uri[clip.getItemCount()];
+                chosen = new Uri[clip.getItemCount()];
                 for (int i = 0; i < clip.getItemCount(); i++) {
-                    result[i] = clip.getItemAt(i).getUri();
+                    chosen[i] = clip.getItemAt(i).getUri();
                 }
             } else if (data.getData() != null) {
-                result = new Uri[]{data.getData()};
+                chosen = new Uri[]{data.getData()};
             }
         }
-        pendingFileCallback.onReceiveValue(result);
-        pendingFileCallback = null;
+        if (chosen == null) {
+            callback.onReceiveValue(null);
+            return;
+        }
+        // I file scelti da Drive (e da altre app cloud) la prima volta non
+        // sono ancora pronti: la pagina li leggeva subito e falliva con
+        // NotReadableError (al secondo tentativo andava). Qui li copiamo
+        // prima nella cache dell'app (la lettura aspetta che Drive li
+        // consegni) e alla pagina passiamo la copia.
+        final Uri[] originals = chosen;
+        new Thread(() -> {
+            Uri[] copies = copyPickedFiles(originals);
+            runOnUiThread(() -> callback.onReceiveValue(copies != null ? copies : originals));
+        }).start();
+    }
+
+    /** Copia i file scelti in cache/picked; null se qualcosa va storto. */
+    private Uri[] copyPickedFiles(Uri[] uris) {
+        File dir = ShareProvider.pickedDir(this);
+        File[] old = dir.listFiles();
+        if (old != null) {
+            for (File file : old) {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            }
+        }
+        ContentResolver resolver = getContentResolver();
+        Uri[] copies = new Uri[uris.length];
+        try {
+            for (int i = 0; i < uris.length; i++) {
+                String name = ShareProvider.safeName(displayName(resolver, uris[i]), "file_" + (i + 1));
+                if (new File(dir, name).exists()) {
+                    name = (i + 1) + "_" + name;
+                }
+                File target = new File(dir, name);
+                try (InputStream in = resolver.openInputStream(uris[i]);
+                     OutputStream out = new FileOutputStream(target)) {
+                    if (in == null) {
+                        throw new IOException("file non leggibile");
+                    }
+                    byte[] buffer = new byte[64 * 1024];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                    }
+                }
+                copies[i] = ShareProvider.pickedUriFor(this, name);
+            }
+            return copies;
+        } catch (IOException | SecurityException | IllegalArgumentException e) {
+            Log.w(TAG, "Copia del file scelto non riuscita, uso l'originale", e);
+            return null;
+        }
+    }
+
+    private static String displayName(ContentResolver resolver, Uri uri) {
+        try (android.database.Cursor cursor = resolver.query(
+                uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0)) {
+                return cursor.getString(0);
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Nome del file non disponibile", e);
+        }
+        return uri.getLastPathSegment();
     }
 
     /** Scrive il file in attesa nel posto scelto con "Salva in…" (Drive, cartella, …). */

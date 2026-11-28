@@ -1,6 +1,6 @@
 import html
 import time
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 import streamlit as st
@@ -15,6 +15,7 @@ from src.components.cards import (
     render_section_title,
     styled_panel,
 )
+from src.components import filter_state
 from src.components.date_input import themed_date_input
 from src.components.movement_list import movement_list
 from src.components.export_dialog import (
@@ -27,6 +28,7 @@ from src.services.analytics import (
     MOVEMENT_TYPE_FILTERS,
     PERIOD_CUSTOM,
     PERIOD_CUSTOM_ALIASES,
+    PERIOD_OPTIONS,
     accounts_chip_label,
     calculate_account_balance,
     calculate_financial_metrics,
@@ -95,6 +97,8 @@ _LIST_FILTER_KEY = "movements_list_filter"
 _LIST_PAGE_SIZE = 30 if IS_ANDROID else 60
 _MERGE_IDS_KEY = "movements_merge_ids"
 _UNDO_KEY = "movements_undo"
+# Le chiavi qui sopra dei riquadri (modifica, annulla, avviso, parola chiave)
+# sono lette anche dalla Home (dashboard._render_movement_popups_if_any).
 _UNDO_TTL_SECONDS = 15
 
 
@@ -520,22 +524,59 @@ def _day_label(value) -> str:
     return label
 
 
-def _movement_filter_summary(accounts: list[str]) -> str:
-    period = st.session_state.get("movements_period_mode", "Tutto")
-    if period == "Mese specifico" and st.session_state.get("movements_month"):
-        month = str(st.session_state["movements_month"])
-        try:
-            period = month_name(pd.Period(month, freq="M"))
-        except (ValueError, TypeError):
-            period = month
+def _month_label(month: str) -> str:
+    """'2026-11' -> 'Novembre 2026' (come nel Report)."""
+    try:
+        return month_name(pd.Period(str(month), freq="M"))
+    except (ValueError, TypeError):
+        return str(month)
+
+
+MOVEMENTS_FILTERS = "movements_filters"
+
+
+def movement_filter_defaults() -> dict:
+    """Nessun filtro. None = lascia scegliere al widget (mese, date)."""
+    defaults: dict = {
+        "movements_period_mode": "Tutto",
+        "movements_month": None,
+        "movements_accounts": [],
+        "movements_types": [],
+        "movements_category": "Tutte",
+    }
+    for prefix in ("movements_from", "movements_to"):
+        for part in ("day", "month", "year"):
+            defaults[f"{prefix}_{part}"] = None
+    return defaults
+
+
+def _applied_date(applied: dict, prefix: str, fallback: date) -> date:
+    try:
+        return date(
+            int(applied[f"{prefix}_year"]),
+            int(applied[f"{prefix}_month"]),
+            int(applied[f"{prefix}_day"]),
+        )
+    except (KeyError, TypeError, ValueError):
+        return fallback
+
+
+def _movement_filter_summary(
+    accounts: list[str],
+    *,
+    period: str,
+    month: str,
+    selected_accounts: list[str],
+    types: list[str],
+    category: str,
+) -> str:
+    if period == "Mese specifico" and month and month != "Tutti":
+        period = _month_label(month)
     parts = [str(period)]
-    picked = list(st.session_state.get("movements_accounts") or [])
-    if picked:
-        parts.append(accounts_chip_label(picked, accounts))
-    types = list(st.session_state.get("movements_types") or [])
+    if selected_accounts:
+        parts.append(accounts_chip_label(selected_accounts, accounts))
     if types:
         parts.append(types_chip_label(types))
-    category = st.session_state.get("movements_category")
     if category and category != "Tutte":
         parts.append(str(category))
     return " · ".join(parts)
@@ -1171,6 +1212,22 @@ def _render_split_form(
             st.rerun()
 
 
+def open_movement(movement_id: int) -> None:
+    """Apre il riquadro «Modifica movimento» (anche da un'altra pagina)."""
+    _open_movement_dialog(int(movement_id))
+
+
+def render_movement_popups() -> None:
+    """
+    Riquadri della modifica di un movimento (modifica, annulla, parola
+    chiave, avviso): gli stessi di Movimenti, per aprirli anche dalla Home.
+    """
+    _show_queued_toast()
+    _render_pending_undo_dialog()
+    _render_keyword_suggestion()
+    _render_pending_movement_dialog(get_category_names())
+
+
 def show_movements() -> None:
     st.title("Movimenti")
     st.caption("Cerca, filtra e modifica i movimenti salvati.")
@@ -1248,60 +1305,74 @@ def show_movements() -> None:
         else date.today()
     )
 
+    applied = filter_state.prepare(
+        MOVEMENTS_FILTERS, movement_filter_defaults()
+    )
+
+    # Bozza (widget): valori vecchi o non più validi tornano a posto.
+    period_options = PERIOD_OPTIONS
+    period_mode = st.session_state.get("movements_period_mode", "Tutto")
+    if period_mode in PERIOD_CUSTOM_ALIASES:
+        period_mode = PERIOD_CUSTOM
+    elif period_mode == "Tutti":
+        period_mode = "Tutto"
+    elif period_mode == "Mese":
+        period_mode = "Mese specifico"
+    if period_mode not in period_options:
+        period_mode = "Tutto"
+    st.session_state["movements_period_mode"] = period_mode
+    month_choices = month_options[1:] or month_options
+    if st.session_state.get("movements_month") not in (None, *month_choices):
+        st.session_state.pop("movements_month", None)
+    for key, options in (
+        ("movements_accounts", accounts),
+        ("movements_types", list(MOVEMENT_TYPE_FILTERS)),
+    ):
+        current = st.session_state.get(key)
+        if current is not None:
+            st.session_state[key] = [item for item in current if item in options]
+    if st.session_state.get("movements_category") not in (None, "Tutte", *categories):
+        st.session_state["movements_category"] = "Tutte"
+
     search = None
     if IS_ANDROID:
-        # Telefono: la ricerca resta sempre a portata di dito, gli altri
-        # filtri stanno in un riquadro richiudibile (prima occupavano
-        # mezzo schermo prima di arrivare alla lista).
+        # Telefono: la ricerca resta sempre a portata di dito (e filtra
+        # subito), gli altri filtri stanno in un riquadro richiudibile e si
+        # applicano col pulsante.
         search = st.text_input(
             "Cerca",
             placeholder="🔎  Cerca: Lidl, PayPal, Trenitalia…",
             key="movements_search",
             label_visibility="collapsed",
         )
-        # Titolo fisso: se cambiasse col riepilogo, il riquadro si
-        # richiuderebbe a ogni scelta. Il riepilogo va sotto il riquadro,
-        # scritto dopo i filtri così è già aggiornato.
-        filters_box = st.expander("Filtri")
+        filters_box = filter_state.filters_expander(MOVEMENTS_FILTERS)
     else:
         render_section_title("Filtri")
         filters_box = styled_panel()
-    with filters_box:
-        period_options = ["Tutto", "Mese specifico", PERIOD_CUSTOM]
-        if "movements_period_mode" not in st.session_state:
-            st.session_state["movements_period_mode"] = "Tutto"
-        period_mode = st.session_state["movements_period_mode"]
-        if period_mode in PERIOD_CUSTOM_ALIASES:
-            period_mode = PERIOD_CUSTOM
-        elif period_mode == "Tutti":
-            period_mode = "Tutto"
-        elif period_mode == "Mese":
-            period_mode = "Mese specifico"
-        if period_mode not in period_options:
-            period_mode = "Tutto"
-        st.session_state["movements_period_mode"] = period_mode
+    category_label = lambda name: (  # noqa: E731
+        name if name == "Tutte" else f"{get_category_icon(name)} {name}"
+    )
 
-        selected_month = "Tutti"
-        custom_start = None
-        custom_end = None
-
-        period_mode = st.selectbox(
+    def period_select() -> None:
+        st.selectbox(
             "Periodo",
             period_options,
             key="movements_period_mode",
         )
-        if period_mode == "Mese specifico":
-            month_choices = month_options[1:] or month_options
+
+    def period_fields() -> None:
+        if st.session_state.get("movements_period_mode") == "Mese specifico":
             if month_choices:
-                selected_month = st.selectbox(
+                st.selectbox(
                     "Mese",
                     month_choices,
+                    format_func=_month_label,
                     key="movements_month",
                 )
-        elif period_mode == PERIOD_CUSTOM:
+        elif st.session_state.get("movements_period_mode") == PERIOD_CUSTOM:
             from_col, to_col = st.columns(2)
             with from_col:
-                custom_start = themed_date_input(
+                themed_date_input(
                     "Dal",
                     value=min_data,
                     key="movements_from",
@@ -1309,7 +1380,7 @@ def show_movements() -> None:
                     max_year=max_data.year + 1,
                 )
             with to_col:
-                custom_end = themed_date_input(
+                themed_date_input(
                     "Al",
                     value=max_data,
                     key="movements_to",
@@ -1317,53 +1388,116 @@ def show_movements() -> None:
                     max_year=max_data.year + 1,
                 )
 
-        selected_accounts = st.pills(
+    def accounts_pills() -> None:
+        st.pills(
             "Conti",
             accounts,
             selection_mode="multi",
-            default=[],
             key="movements_accounts",
             help="Nessuno selezionato = tutti i conti.",
         )
-        selected_accounts = list(selected_accounts or [])
 
-        selected_types = st.pills(
+    def types_pills() -> None:
+        st.pills(
             "Tipo",
             list(MOVEMENT_TYPE_FILTERS),
             selection_mode="multi",
-            default=[],
             key="movements_types",
             help="Nessuno selezionato = tutti i movimenti.",
         )
-        selected_types = list(selected_types or [])
 
-        category_label = lambda name: (  # noqa: E731
-            name if name == "Tutte" else f"{get_category_icon(name)} {name}"
+    def category_select() -> None:
+        st.selectbox(
+            "Categoria",
+            ["Tutte"] + categories,
+            format_func=category_label,
+            key="movements_category",
         )
+
+    with filters_box:
         if IS_ANDROID:
-            selected_category = st.selectbox(
-                "Categoria",
-                ["Tutte"] + categories,
-                format_func=category_label,
-                key="movements_category",
-            )
+            period_select()
+            period_fields()
+            accounts_pills()
+            types_pills()
+            category_select()
         else:
-            cat_col, search_col = st.columns([1.4, 2.4])
+            # PC: due righe come in Home (Periodo · Conti · Tipo, poi
+            # Categoria · Cerca); mese o date sotto la prima riga.
+            c1, c2, c3 = st.columns([1.15, 1.6, 1.25], gap="medium")
+            with c1:
+                period_select()
+            with c2:
+                accounts_pills()
+            with c3:
+                types_pills()
+            period_fields()
+            cat_col, search_col = st.columns([1.15, 2.85], gap="medium")
             with cat_col:
-                selected_category = st.selectbox(
-                    "Categoria",
-                    ["Tutte"] + categories,
-                    format_func=category_label,
-                    key="movements_category",
-                )
+                category_select()
             with search_col:
+                # La ricerca filtra subito, senza «Applica filtri».
                 search = st.text_input(
                     "Cerca",
                     placeholder="Lidl, PayPal, Trenitalia...",
                     key="movements_search",
                 )
+        filter_state.render_buttons(MOVEMENTS_FILTERS)
+
+    # Da qui in poi contano solo i filtri applicati.
+    applied = st.session_state.get(f"{MOVEMENTS_FILTERS}__applied", applied)
+    period_mode = applied.get("movements_period_mode") or "Tutto"
+    if period_mode in PERIOD_CUSTOM_ALIASES:
+        period_mode = PERIOD_CUSTOM
+    if period_mode not in period_options:
+        period_mode = "Tutto"
+    selected_month = "Tutti"
+    custom_start = None
+    custom_end = None
+    if period_mode == "Mese specifico" and month_choices:
+        selected_month = applied.get("movements_month")
+        if selected_month not in month_choices:
+            selected_month = month_choices[0]
+    elif period_mode == PERIOD_CUSTOM:
+        custom_start = _applied_date(applied, "movements_from", min_data)
+        custom_end = _applied_date(applied, "movements_to", max_data)
+    selected_accounts = [
+        item for item in (applied.get("movements_accounts") or []) if item in accounts
+    ]
+    selected_types = [
+        item
+        for item in (applied.get("movements_types") or [])
+        if item in MOVEMENT_TYPE_FILTERS
+    ]
+    selected_category = applied.get("movements_category") or "Tutte"
+    if selected_category != "Tutte" and selected_category not in categories:
+        selected_category = "Tutte"
+
+    # Questo mese / Mese scorso sono un mese, Quest'anno un intervallo:
+    # da qui la pagina ragiona solo su mese o intervallo.
+    period_label = period_mode
+    today = date.today()
+    if period_mode == "Questo mese":
+        period_mode, selected_month = "Mese specifico", today.strftime("%Y-%m")
+    elif period_mode == "Mese scorso":
+        last_month = today.replace(day=1) - timedelta(days=1)
+        period_mode, selected_month = "Mese specifico", last_month.strftime("%Y-%m")
+    elif period_mode == "Quest'anno":
+        period_mode = PERIOD_CUSTOM
+        custom_start = date(today.year, 1, 1)
+        custom_end = date(today.year, 12, 31)
+
     if IS_ANDROID:
-        st.caption(_movement_filter_summary(accounts))
+        st.caption(
+            _movement_filter_summary(
+                accounts,
+                period=period_label,
+                month=selected_month,
+                selected_accounts=selected_accounts,
+                types=selected_types,
+                category=selected_category,
+            )
+        )
 
     search_term = (search or "").strip()
     if search_term:
@@ -1523,10 +1657,12 @@ def show_movements() -> None:
     account_label = accounts_chip_label(selected_accounts, accounts)
     if search_term:
         found_suffix = " (ricerca su tutti i mesi)"
+    elif period_label == "Quest'anno":
+        found_suffix = f" ({today.year})"
     elif period_mode == PERIOD_CUSTOM:
         found_suffix = " (intervallo)"
     elif period_mode == "Mese specifico":
-        found_suffix = f" ({selected_month})"
+        found_suffix = f" ({_month_label(selected_month)})"
     else:
         found_suffix = " (tutto)"
     if selected_accounts:
@@ -1765,10 +1901,12 @@ def show_movements() -> None:
     )
     if search_term:
         context = f"Ricerca «{search_term}»"
+    elif period_label == "Quest'anno":
+        context = f"Anno {today.year}"
     elif period_mode == PERIOD_CUSTOM and custom_start and custom_end:
         context = f"{custom_start.strftime('%d/%m/%y')} – {custom_end.strftime('%d/%m/%y')}"
     elif period_mode == "Mese specifico":
-        context = f"Mese {selected_month}"
+        context = _month_label(selected_month)
     else:
         context = "Tutto"
     if selected_accounts:

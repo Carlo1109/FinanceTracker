@@ -1249,7 +1249,9 @@ def show_settings() -> None:
                 if st.button(
                     "Aggiorna",
                     width="stretch",
-                    type="primary",
+                    # Secondario come «Apri»: lo stile a pillola del pannello
+                    # colora il pulsante, non il testo dei primari (restava scuro).
+                    type="secondary",
                     key="recalculate_categories",
                 ):
                     updated = recalculate_automatic_categories()

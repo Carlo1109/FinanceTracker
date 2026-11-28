@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import html
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -21,7 +22,9 @@ from src.components.cards import (
     render_kpi_card,
     render_section_title,
 )
+from src.components import filter_state
 from src.components.charts import donut_chart, xy_chart
+from src.components.clickable_html import clickable_html
 from src.components.date_input import themed_date_input
 from src.components.navigation import switch_to
 from src.database.db import database_version
@@ -29,6 +32,7 @@ from src.services.analytics import (
     MOVEMENT_TYPE_FILTERS,
     PERIOD_CUSTOM,
     PERIOD_CUSTOM_ALIASES,
+    PERIOD_OPTIONS,
     accounts_chip_label,
     calculate_account_balance,
     calculate_daily_expense,
@@ -72,16 +76,6 @@ MONTHS_SHORT_IT = (
     "Lug", "Ago", "Set", "Ott", "Nov", "Dic",
 )
 
-PERIOD_OPTIONS = [
-    "Questo mese",
-    "Mese scorso",
-    "Mese specifico",
-    PERIOD_CUSTOM,
-    "Ultimi 3 mesi",
-    "Ultimi 6 mesi",
-    "Quest'anno",
-    "Tutto",
-]
 
 _RESTORE_KEY = "dashboard_restore_open"
 
@@ -300,7 +294,8 @@ def _render_category_breakdown_section(
     center_caption: str,
     card_key: str,
     chart_key: str,
-) -> None:
+) -> str | None:
+    """Ciambella e lista; restituisce la categoria toccata nella lista."""
     if category_df.empty:
         render_html(
             f"""
@@ -311,7 +306,7 @@ def _render_category_breakdown_section(
             </div>
             """
         )
-        return
+        return None
 
     category_df = category_df.copy()
     total_amount = float(category_df["importo"].sum())
@@ -333,13 +328,14 @@ def _render_category_breakdown_section(
                 "amount": euro(amount),
                 "percent": amount / total_amount * 100 if total_amount else 0,
                 "color": colors[index],
+                "click": category,
             }
         )
         segments.append(
             {"label": category, "value": amount, "color": colors[index], "icon": icon}
         )
 
-    render_expense_distribution_card(
+    return render_expense_distribution_card(
         rows,
         total_label=euro(total_amount),
         render_pie=lambda: donut_chart(
@@ -350,6 +346,7 @@ def _render_category_breakdown_section(
         ),
         list_max_height=300 if IS_ANDROID else 330,
         key=card_key,
+        clickable=True,
     )
 
 
@@ -396,9 +393,15 @@ def _render_specials(special_overview: pd.DataFrame) -> None:
             if note_text
             else ""
         )
+        movement_id = item.get("id")
+        click_attrs = (
+            f' data-ft-click="{int(movement_id)}" role="button" tabindex="0"'
+            if movement_id is not None and not pd.isna(movement_id)
+            else ""
+        )
         rows_html.append(
             f"""
-            <div class="ft-special-row">
+            <div class="ft-special-row{' is-clickable' if click_attrs else ''}"{click_attrs}>
               <div class="ft-special-main">
                 <div class="ft-special-title">{title}</div>
                 <div class="ft-special-meta">
@@ -419,7 +422,7 @@ def _render_specials(special_overview: pd.DataFrame) -> None:
     summary_label = (
         f"{special_count} {special_noun} · Totale {euro(special_total)}"
     )
-    st.html(
+    clicked = clickable_html(
         f"""
         <div class="ft-dashboard-card">
           <details class="ft-specials-details">
@@ -436,8 +439,15 @@ def _render_specials(special_overview: pd.DataFrame) -> None:
             {"".join(rows_html)}
           </details>
         </div>
-        """
+        """,
+        key="ft_dashboard_specials",
     )
+    if clicked:
+        # Stesso riquadro «Modifica movimento» di Movimenti, sopra la Home.
+        from src.pages.movements import open_movement
+
+        open_movement(int(clicked))
+        st.rerun()
 
 
 def _render_monthly_chart(monthly: pd.DataFrame) -> None:
@@ -589,14 +599,44 @@ def _render_empty_state() -> None:
 # ---------------------------------------------------------------- filtri
 
 
-def _filter_summary(accounts: list[str]) -> str:
-    period = st.session_state.get("dashboard_period", "Tutto")
-    if period == "Mese specifico" and st.session_state.get("dashboard_month"):
-        period = month_name(pd.Period(str(st.session_state["dashboard_month"]), freq="M"))
+_FILTERS = "dashboard_filters"
+
+_DATE_PARTS = ("day", "month", "year")
+
+
+def _filter_defaults() -> dict:
+    """Nessun filtro. None = lascia scegliere al widget (mese, date)."""
+    defaults: dict = {
+        "dashboard_period": "Tutto",
+        "dashboard_month": None,
+        "dashboard_accounts": [],
+        "dashboard_types": [],
+    }
+    for prefix in ("dashboard_from", "dashboard_to"):
+        for part in _DATE_PARTS:
+            defaults[f"{prefix}_{part}"] = None
+    return defaults
+
+
+def _applied_date(applied: dict, prefix: str, fallback):
+    try:
+        return date(
+            int(applied[f"{prefix}_year"]),
+            int(applied[f"{prefix}_month"]),
+            int(applied[f"{prefix}_day"]),
+        )
+    except (KeyError, TypeError, ValueError):
+        return fallback
+
+
+def _filter_summary(applied: dict, accounts: list[str]) -> str:
+    period = applied.get("dashboard_period") or "Tutto"
+    if period == "Mese specifico" and applied.get("dashboard_month"):
+        period = month_name(pd.Period(str(applied["dashboard_month"]), freq="M"))
     account_label = accounts_chip_label(
-        list(st.session_state.get("dashboard_accounts") or []), accounts
+        list(applied.get("dashboard_accounts") or []), accounts
     )
-    type_label = types_chip_label(list(st.session_state.get("dashboard_types") or []))
+    type_label = types_chip_label(list(applied.get("dashboard_types") or []))
     return f"{period} · {account_label} · {type_label}"
 
 
@@ -606,32 +646,35 @@ def _render_filters(
     min_data,
     max_data,
 ):
-    if "dashboard_period" not in st.session_state:
-        st.session_state["dashboard_period"] = "Tutto"
-    period = st.session_state["dashboard_period"]
+    applied = filter_state.prepare(_FILTERS, _filter_defaults())
+
+    # Bozza (widget): valori vecchi o non più validi tornano a posto.
+    period = st.session_state.get("dashboard_period", "Tutto")
     if period in PERIOD_CUSTOM_ALIASES:
         period = PERIOD_CUSTOM
     if period not in PERIOD_OPTIONS:
         period = "Tutto"
     st.session_state["dashboard_period"] = period
-
-    selected_month = None
-    custom_start = None
-    custom_end = None
+    for key in ("dashboard_accounts", "dashboard_types"):
+        options = accounts if key == "dashboard_accounts" else list(MOVEMENT_TYPE_FILTERS)
+        current = st.session_state.get(key)
+        if current is not None:
+            st.session_state[key] = [item for item in current if item in options]
+    if st.session_state.get("dashboard_month") not in (None, *months):
+        st.session_state.pop("dashboard_month", None)
 
     def period_fields() -> None:
-        nonlocal selected_month, custom_start, custom_end
         if st.session_state.get("dashboard_period") == "Mese specifico" and months:
-            selected_month = st.selectbox(
+            st.selectbox(
                 "Mese",
                 months,
                 key="dashboard_month",
-                format_func=lambda value: month_labels([value])[0][0],
+                format_func=lambda value: month_name(pd.Period(str(value), freq="M")),
             )
         elif st.session_state.get("dashboard_period") == PERIOD_CUSTOM:
             from_col, to_col = st.columns(2)
             with from_col:
-                custom_start = themed_date_input(
+                themed_date_input(
                     "Dal",
                     value=min_data,
                     key="dashboard_from",
@@ -639,7 +682,7 @@ def _render_filters(
                     max_year=max_data.year + 1,
                 )
             with to_col:
-                custom_end = themed_date_input(
+                themed_date_input(
                     "Al",
                     value=max_data,
                     key="dashboard_to",
@@ -647,65 +690,142 @@ def _render_filters(
                     max_year=max_data.year + 1,
                 )
 
-    if IS_ANDROID:
-        # Sul telefono i filtri stanno in un riquadro richiudibile:
-        # la Home parte subito dai numeri. Il titolo resta sempre «Filtri»:
-        # se cambiasse col riepilogo, Streamlit ricreerebbe il riquadro
-        # chiuso a ogni scelta (es. «Mese specifico» → poi il mese).
-        with st.expander("Filtri"):
-            period = st.selectbox("Periodo", PERIOD_OPTIONS, key="dashboard_period")
-            period_fields()
-            selected_accounts = st.pills(
+    def accounts_and_types() -> tuple:
+        return (
+            st.pills(
                 "Conti",
                 accounts,
                 selection_mode="multi",
-                default=[],
                 key="dashboard_accounts",
                 help="Nessuno selezionato = tutti i conti.",
-            )
-            selected_types = st.pills(
+            ),
+            st.pills(
                 "Tipo",
                 list(MOVEMENT_TYPE_FILTERS),
                 selection_mode="multi",
-                default=[],
                 key="dashboard_types",
                 help="Nessuno selezionato = tutti i movimenti.",
-            )
-        # Riepilogo sotto il riquadro, dopo i filtri: già aggiornato.
-        st.caption(_filter_summary(accounts))
+            ),
+        )
+
+    if IS_ANDROID:
+        # Sul telefono i filtri stanno in un riquadro richiudibile:
+        # la Home parte subito dai numeri. Il titolo resta sempre «Filtri»:
+        # se cambiasse col riepilogo, Streamlit ricreerebbe il riquadro.
+        with filter_state.filters_expander(_FILTERS):
+            st.selectbox("Periodo", PERIOD_OPTIONS, key="dashboard_period")
+            period_fields()
+            accounts_and_types()
+            filter_state.render_buttons(_FILTERS)
+        # Riepilogo dei filtri applicati, sotto il riquadro.
+        st.caption(_filter_summary(applied, accounts))
     else:
         with st.container(key="ft_filter_bar"):
             c1, c2, c3 = st.columns([1.15, 1.6, 1.25], gap="medium")
             with c1:
-                period = st.selectbox("Periodo", PERIOD_OPTIONS, key="dashboard_period")
+                st.selectbox("Periodo", PERIOD_OPTIONS, key="dashboard_period")
             with c2:
-                selected_accounts = st.pills(
+                st.pills(
                     "Conti",
                     accounts,
                     selection_mode="multi",
-                    default=[],
                     key="dashboard_accounts",
                     help="Nessuno selezionato = tutti i conti.",
                 )
             with c3:
-                selected_types = st.pills(
+                st.pills(
                     "Tipo",
                     list(MOVEMENT_TYPE_FILTERS),
                     selection_mode="multi",
-                    default=[],
                     key="dashboard_types",
                     help="Nessuno selezionato = tutti i movimenti.",
                 )
             period_fields()
+            filter_state.render_buttons(_FILTERS)
 
+    # La pagina usa solo i filtri applicati.
+    applied = st.session_state.get(f"{_FILTERS}__applied", applied)
+    period = applied.get("dashboard_period") or "Tutto"
+    if period in PERIOD_CUSTOM_ALIASES:
+        period = PERIOD_CUSTOM
+    if period not in PERIOD_OPTIONS:
+        period = "Tutto"
+    selected_month = None
+    custom_start = None
+    custom_end = None
+    if period == "Mese specifico" and months:
+        selected_month = applied.get("dashboard_month")
+        if selected_month not in months:
+            selected_month = months[0]
+    elif period == PERIOD_CUSTOM:
+        custom_start = _applied_date(applied, "dashboard_from", min_data)
+        custom_end = _applied_date(applied, "dashboard_to", max_data)
+    selected_accounts = [
+        item for item in (applied.get("dashboard_accounts") or []) if item in accounts
+    ]
+    selected_types = [
+        item
+        for item in (applied.get("dashboard_types") or [])
+        if item in MOVEMENT_TYPE_FILTERS
+    ]
     return (
         period,
         selected_month,
         custom_start,
         custom_end,
-        list(selected_accounts or []),
-        list(selected_types or []),
+        selected_accounts,
+        selected_types,
     )
+
+
+def _date_parts(prefix: str, value) -> dict:
+    stamp = pd.Timestamp(value)
+    return {
+        f"{prefix}_day": int(stamp.day),
+        f"{prefix}_month": int(stamp.month),
+        f"{prefix}_year": int(stamp.year),
+    }
+
+
+def _open_category_in_movements(
+    category: str,
+    *,
+    period: str,
+    selected_month: str | None,
+    custom_start,
+    custom_end,
+    selected_accounts: list[str],
+    selected_types: list[str],
+) -> None:
+    """Movimenti con la categoria toccata e gli stessi filtri della Home."""
+    from src.pages.movements import MOVEMENTS_FILTERS
+
+    values: dict = {
+        "movements_period_mode": period,
+        "movements_category": category,
+        "movements_accounts": list(selected_accounts),
+        "movements_types": list(selected_types),
+    }
+    if period == "Mese specifico" and selected_month:
+        values["movements_month"] = selected_month
+    elif period == PERIOD_CUSTOM and custom_start and custom_end:
+        values.update(_date_parts("movements_from", custom_start))
+        values.update(_date_parts("movements_to", custom_end))
+
+    filter_state.request(MOVEMENTS_FILTERS, values)
+    # Una ricerca scritta prima mostrerebbe altro: si parte dalla categoria.
+    st.session_state["movements_search"] = ""
+    switch_to("movements")
+
+
+def _render_movement_popups_if_any() -> None:
+    """Modifica di una spesa speciale aperta dalla Home (e i suoi avvisi)."""
+    keys = ("open_movement_id", "movements_undo", "movements_toast", "keyword_suggest")
+    if not any(st.session_state.get(key) for key in keys):
+        return  # niente da mostrare: non serve caricare la pagina Movimenti
+    from src.pages.movements import render_movement_popups
+
+    render_movement_popups()
 
 
 # ---------------------------------------------------------------- pagina
@@ -713,6 +833,7 @@ def _render_filters(
 
 def show_dashboard() -> None:
     st.title("Dashboard")
+    _render_movement_popups_if_any()
 
     df = load_movements()
     if df.empty:
@@ -855,7 +976,7 @@ def show_dashboard() -> None:
     _render_specials(data["special_overview"])
 
     render_section_title("Dove sono andati i soldi")
-    _render_category_breakdown_section(
+    clicked_expense = _render_category_breakdown_section(
         data["expense_breakdown"],
         empty_message="Nessuna uscita da mostrare per questo periodo.",
         center_caption="Totale uscite",
@@ -864,12 +985,23 @@ def show_dashboard() -> None:
     )
 
     render_section_title("Da dove arrivano i soldi")
-    _render_category_breakdown_section(
+    clicked_income = _render_category_breakdown_section(
         data["income_breakdown"],
         empty_message="Nessuna entrata da mostrare per questo periodo.",
         center_caption="Totale entrate",
         card_key="ft_dashboard_income_distribution",
         chart_key="ft_donut_income",
     )
+    clicked_category = clicked_expense or clicked_income
+    if clicked_category:
+        _open_category_in_movements(
+            clicked_category,
+            period=period,
+            selected_month=selected_month,
+            custom_start=custom_start,
+            custom_end=custom_end,
+            selected_accounts=selected_accounts,
+            selected_types=selected_types,
+        )
 
     _render_monthly_chart(data["monthly"])

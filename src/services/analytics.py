@@ -19,6 +19,18 @@ RIMBORSO_CATEGORY = "Rimborsi"
 PERIOD_CUSTOM = "Intervallo personalizzato"
 PERIOD_CUSTOM_ALIASES = ("Da – a", "Da - a")
 
+# Periodi dei filtri, uguali in Home e Movimenti. «Ultimi 3/6 mesi» tolti:
+# si fanno con l'intervallo personalizzato (le funzioni qui sotto li
+# capiscono ancora, per filtri salvati prima).
+PERIOD_OPTIONS = [
+    "Tutto",
+    "Questo mese",
+    "Mese scorso",
+    "Mese specifico",
+    "Quest'anno",
+    PERIOD_CUSTOM,
+]
+
 
 def is_transfer_category(category: object) -> bool:
     return str(category) == TRANSFER_CATEGORY
@@ -632,6 +644,7 @@ def special_expenses_overview(
         "quota_mese",
         "mesi_range",
         "notes",
+        "id",
     ]
     empty = pd.DataFrame(columns=columns)
 
@@ -698,6 +711,7 @@ def special_expenses_overview(
                 "quota_mese": monthly_share,
                 "mesi_range": mesi_range,
                 "notes": note,
+                "id": row.get("id"),
             }
         )
 

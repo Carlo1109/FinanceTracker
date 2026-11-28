@@ -458,14 +458,6 @@ body:has(.ft-undo-anchor) [data-testid="stToastContainer"] {
     color: var(--ft-accent) !important;
 }
 
-[data-testid$="VirtualDropdown"] [role="option"][aria-selected="true"]::after {
-    content: "✓";
-    flex: 0 0 auto;
-    margin-left: 10px;
-    font-weight: 800;
-    color: var(--ft-accent);
-}
-
 /* Multiselect: voci scelte come pillole dell'app. */
 [data-testid="stMultiSelect"] [data-baseweb="tag"],
 [data-testid="stMultiSelect"] [role="group"] [data-testid="stMultiSelectTag"] {

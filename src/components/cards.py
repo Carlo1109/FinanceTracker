@@ -270,7 +270,7 @@ def _info_card_body_html(
     footer_html = ""
     if footer:
         footer_html = f"""
-            <div class="ft-info-card-footer">
+            <div class="ft-info-card-footer" title="{html.escape(str(footer))}">
                 {html.escape(str(footer))}
             </div>
         """
@@ -329,9 +329,15 @@ def category_rows_html(rows: list[dict]) -> str:
         percent = max(0.0, min(100.0, float(row.get("percent", 0))))
         color = html.escape(str(row.get("color") or "var(--ft-accent)"))
         extra = row.get("extra") or ""
+        click = row.get("click")
+        click_attrs = (
+            f' data-ft-click="{html.escape(str(click))}" role="button" tabindex="0"'
+            if click is not None
+            else ""
+        )
         items.append(
             f"""
-            <div class="ft-cat-row" style="--c:{color}">
+            <div class="ft-cat-row{' is-clickable' if click is not None else ''}" style="--c:{color}"{click_attrs}>
               <span class="ft-cat-icon">{html.escape(str(row.get("icon", "")))}</span>
               <div class="ft-cat-body">
                 <div class="ft-cat-line">
@@ -360,12 +366,16 @@ def render_expense_distribution_card(
     render_pie: Callable[[], None],
     list_max_height: int = 360,
     key: str = "ft_dashboard_distribution_card",
-) -> None:
+    clickable: bool = False,
+) -> str | None:
     """
     Card unica con ciambella a sinistra e lista scorrevole a destra.
 
-    ``render_pie`` è una callback senza argomenti.
+    ``render_pie`` è una callback senza argomenti. Con ``clickable`` le righe
+    con la chiave ``click`` si possono toccare: restituisce il valore
+    della riga toccata (o None).
     """
+    clicked = None
     with st.container(border=True, key=key):
         render_html(
             '<span class="ft-distribution-anchor" aria-hidden="true"></span>'
@@ -376,8 +386,7 @@ def render_expense_distribution_card(
             render_pie()
 
         with right_col:
-            render_html(
-                f"""
+            markup = f"""
                 <div class="ft-category-scroll" style="max-height:{list_max_height}px;">
                     {category_rows_html(rows)}
                 </div>
@@ -386,7 +395,13 @@ def render_expense_distribution_card(
                     <strong>{html.escape(total_label)}</strong>
                 </div>
                 """
-            )
+            if clickable:
+                from src.components.clickable_html import clickable_html
+
+                clicked = clickable_html(markup, key=f"{key}_list")
+            else:
+                render_html(markup)
+    return clicked
 
 
 def render_chart_card(render_chart: Callable[[], None]) -> None:
