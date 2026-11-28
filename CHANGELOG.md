@@ -19,9 +19,18 @@ Filtri con «Applica», collegamenti dalla Home a Movimenti e import da Drive al
 - «Mese specifico» mostra il mese per esteso come nel Report («Novembre 2026»), in Home e in Movimenti (prima «Nov 2026» e «2026-11»); anche l'esportazione Excel di Movimenti lo indica così
 - Home: le righe che si toccano (categorie, spese speciali) hanno una freccia «›»
 - Home: card «Spesa principale», «Fonte principale», «Spesa media giornaliera» e «Tasso di risparmio» più basse e sempre alte uguali, con o senza confronto col periodo prima; l'importo sta subito sotto il nome. Su PC la nota sotto (es. «41,0% delle entrate…») sta su una riga, intera al passaggio del mouse
+- Android: le KPI in alto (Entrate, Uscite, Investimenti, Bilancio) restano alte uguali anche quando solo alcune hanno il confronto (prima Investimenti senza confronto era più bassa)
+- Menu a tendina: barra di scorrimento sottilissima (3 px)
+- Gli elementi nuovi (cambio pagina, tendina dei filtri, riquadri) compaiono con una breve dissolvenza invece che di colpo
+- Cambio pagina più fluido (PC e telefono): la pagina vecchia si dissolve subito invece di restare mescolata alla nuova mentre questa si carica
+- Android: la scheda toccata nella barra in basso si accende subito; la barra non sparisce e ricompare più a ogni cambio pagina
 - PC: filtri di Movimenti su due righe come in Home (Periodo · Conti · Tipo, poi Categoria · Cerca)
 - Android: nelle date il mese è abbreviato («Nov») invece del numero
 - Android: tolta la spunta ✓ dalle voci scelte nelle tendine (spostava il testo, soprattutto nei numeri delle date): resta l'evidenziazione
+
+### Prestazioni
+
+- Filtri più fluidi, soprattutto sul telefono: aprire o chiudere la tendina e cambiare periodo, conto o tipo aggiornano solo i filtri, non tutta la pagina (prima ogni tocco ricalcolava la Home o Movimenti e faceva scattare le animazioni). La pagina si ricalcola con «Applica filtri», «Reset» e la ricerca
 
 ### Correzioni
 

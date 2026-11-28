@@ -159,21 +159,45 @@ def render_mobile_shell(
         """
     )
 
-    navigation.run()
-
+    # Barra in basso PRIMA della pagina (è fissa in fondo, l'ordine non si
+    # vede): così resta sempre al suo posto e non viene ricreata a ogni
+    # cambio pagina, come succedeva quando veniva dopo il contenuto.
     current_path = getattr(navigation, "url_path", None)
 
+    current_index = None
     with st.container(key="ft_mobile_tabbar", horizontal=True):
         for index, item in enumerate(items):
-            is_current = getattr(item.page, "url_path", None) == current_path
-            state = "on" if is_current else "off"
-
-            with st.container(key=f"ft_mtab_{index}_{state}"):
+            if getattr(item.page, "url_path", None) == current_path:
+                current_index = index
+            # Chiave fissa: cambiando pagina la barra non viene ricreata
+            # (prima la chiave cambiava con lo stato e le schede sparivano
+            # per un attimo). La scheda attiva la colora lo stile qui sotto.
+            with st.container(key=f"ft_mtab_{index}"):
                 st.page_link(
                     item.page,
                     label=MOBILE_TAB_LABELS.get(item.label, item.label),
                     icon=item.icon,
                 )
+
+    if current_index is not None:
+        tab = f".st-key-ft_mtab_{current_index}"
+        st.html(
+            f"""<style class="ft-tab-on">
+            {tab} [data-testid="stPageLink"] a {{
+                background: rgba(var(--ft-accent-rgb), 0.14) !important;
+                border-color: transparent !important;
+            }}
+            {tab} [data-testid="stIconEmoji"] {{ filter: none; opacity: 1; }}
+            {tab} [data-testid="stIconMaterial"] {{
+                color: var(--ft-accent-strong) !important;
+            }}
+            {tab} [data-testid="stMarkdownContainer"] p {{
+                color: var(--ft-accent-strong) !important;
+            }}
+            </style>"""
+        )
+
+    navigation.run()
 
 
 def render_app_shell(
@@ -183,6 +207,9 @@ def render_app_shell(
     logo_path: Path,
     app_version: str | None = None,
 ) -> None:
+    from src.components.page_transition import mount_page_transition
+
+    mount_page_transition()
     if IS_ANDROID:
         render_mobile_shell(
             navigation,

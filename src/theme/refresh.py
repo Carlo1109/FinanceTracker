@@ -443,6 +443,11 @@ div[class*="st-key-"][class*="_filters__apply_btn"] button {
 }
 
 /* Filtri cambiati ma non ancora applicati (vicino ad «Applica filtri»). */
+[data-testid="stElementContainer"]:has(> [data-testid="stHtml"] .ft-filters-pending.is-empty),
+[data-testid="stElementContainer"]:has(.ft-filters-pending.is-empty) {
+    display: none !important;
+}
+
 .ft-filters-pending {
     display: inline-flex;
     align-items: center;
@@ -458,6 +463,12 @@ div[class*="st-key-"][class*="_filters__apply_btn"] button {
     border-radius: 50%;
     background: var(--ft-accent);
     box-shadow: 0 0 0 4px rgba(var(--ft-accent-rgb), 0.18);
+}
+
+/* Elenco categorie cliccabile (componente): stesso margine sotto di prima,
+   quando era un blocco markdown. */
+div[class*="st-key-catlist_"] [data-testid="stBidiComponentRegular"] {
+    margin-bottom: -16px;
 }
 
 /* Righe che si toccano (Home: categoria → Movimenti, spesa speciale → modifica). */
@@ -491,8 +502,12 @@ div[class*="st-key-"][class*="_filters__apply_btn"] button {
 }
 
 .ft-cat-row.is-clickable::after {
-    flex: 0 0 auto;
-    margin-left: -2px;
+    /* Stretta: la riga resta larga quasi come prima. */
+    flex: 0 0 7px;
+    width: 7px;
+    margin-left: -6px;
+    font-size: 18px;
+    text-align: right;
 }
 
 .ft-special-row.is-clickable {
@@ -1233,10 +1248,84 @@ div[data-testid="stExpander"] summary p {
     }
 }
 
+/* ================================================================ comparsa */
+
+/* Gli elementi nuovi (cambio pagina, tendina dei filtri, riquadri) compaiono
+   con una breve dissolvenza invece che di colpo. Gli elementi che restano
+   tra un aggiornamento e l'altro non si rianimano: Streamlit li riusa.
+   Solo opacità (niente transform: non sposta le barre fisse) e senza
+   "forwards", così non copre lo sbiadimento di Streamlit. */
+@keyframes ft-appear {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+[data-testid="stMain"] [data-testid="stElementContainer"],
+[data-testid="stDialog"] [data-testid="stElementContainer"] {
+    animation: ft-appear 170ms ease-out backwards;
+}
+
+/* Cambio pagina (src/components/page_transition.py): la pagina vecchia si
+   dissolve subito invece di restare mescolata a quella nuova. Menu del PC,
+   barra in alto e barra in basso del telefono restano dove sono. */
+html.ft-page-leaving [data-testid="stMain"] [data-stale="true"]:not(
+    [class*="st-key-ft_mobile_tabbar"],
+    [class*="st-key-ft_mobile_tabbar"] *,
+    [data-testid="stColumn"]:has(.ft-navigation-anchor) *,
+    :has(.ft-mtop)
+) {
+    opacity: 0 !important;
+    transition: opacity 120ms ease-out !important;
+}
+
+/* Il contenitore dello script non occupa spazio. */
+div[class*="st-key-ft_page_transition"] {
+    display: none !important;
+}
+
+/* Barre di navigazione: niente dissolvenza quando si ridisegnano. */
+[class*="st-key-ft_mobile_tabbar"] [data-testid="stElementContainer"],
+[data-testid="stColumn"]:has(.ft-navigation-anchor) [data-testid="stElementContainer"] {
+    animation: none !important;
+}
+
 /* ================================================================ scrollbar */
 
 ::-webkit-scrollbar-track {
     background: transparent;
+}
+
+/* Menu a tendina: barra di scorrimento sottilissima (3 px). Streamlit vi
+   mette scrollbar-width/scrollbar-color e con quelle Chrome ignora le regole
+   ::-webkit-scrollbar: si rimettono ad auto. */
+[data-testid$="VirtualDropdown"],
+[data-testid$="VirtualDropdown"] *,
+[data-baseweb="popover"] ul,
+[data-baseweb="popover"] ul * {
+    scrollbar-width: auto !important;
+    scrollbar-color: auto !important;
+}
+
+[data-testid$="VirtualDropdown"] *::-webkit-scrollbar,
+[data-testid$="VirtualDropdown"]::-webkit-scrollbar,
+[data-baseweb="popover"] *::-webkit-scrollbar,
+[data-baseweb="menu"]::-webkit-scrollbar {
+    width: 3px !important;
+    height: 3px !important;
+}
+
+[data-testid$="VirtualDropdown"] *::-webkit-scrollbar-thumb,
+[data-testid$="VirtualDropdown"]::-webkit-scrollbar-thumb,
+[data-baseweb="popover"] *::-webkit-scrollbar-thumb,
+[data-baseweb="menu"]::-webkit-scrollbar-thumb {
+    background: var(--ft-scrollbar);
+    border-radius: 3px;
+}
+
+[data-testid$="VirtualDropdown"] *::-webkit-scrollbar-track,
+[data-baseweb="popover"] *::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 6px 0;
 }
 """
 
@@ -1326,6 +1415,14 @@ h1 {
     height: 96px !important;
     min-height: 96px !important;
     max-height: 96px !important;
+}
+
+/* Se anche una sola card del gruppo ha il confronto (es. Investimenti senza,
+   le altre con), tutte restano alte uguali. */
+[data-testid="stHorizontalBlock"]:has(.ft-delta) .ft-kpi-card.ft-kpi:not(:has(.ft-delta)) {
+    height: 116px !important;
+    min-height: 116px !important;
+    max-height: 116px !important;
 }
 
 /* Report: Risparmio e Tasso hanno una riga in più (investito / liquidità):
@@ -1470,21 +1567,12 @@ div[class*="st-key-ft_report_card"] {
     font-size: 10.5px !important;
 }
 
-.st-key-ft_mobile_tabbar [class*="_on"] [data-testid="stPageLink"] a {
-    background: rgba(var(--ft-accent-rgb), 0.14) !important;
-    border-color: transparent !important;
-}
-
 /* Icone Material nella barra in basso (es. "Nuovo"): stessa misura delle emoji. */
 .st-key-ft_mobile_tabbar [data-testid="stIconMaterial"] {
     font-size: 26px !important;
     line-height: 1 !important;
     margin: 0 !important;
     color: var(--ft-muted) !important;
-}
-
-.st-key-ft_mobile_tabbar [class*="_on"] [data-testid="stIconMaterial"] {
-    color: var(--ft-accent-strong) !important;
 }
 
 /* Menu a tendina: l'elenco non deve mai essere più alto del riquadro che lo

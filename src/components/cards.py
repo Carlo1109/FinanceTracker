@@ -398,7 +398,9 @@ def render_expense_distribution_card(
             if clickable:
                 from src.components.clickable_html import clickable_html
 
-                clicked = clickable_html(markup, key=f"{key}_list")
+                # Chiave che NON inizia con quella della card: lo stile della card
+                # (selettore [class*="st-key-<card>"]) finirebbe anche qui.
+                clicked = clickable_html(markup, key=f"catlist_{key}")
             else:
                 render_html(markup)
     return clicked

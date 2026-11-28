@@ -36,6 +36,35 @@ def _pending_key(name: str) -> str:
     return f"{name}__pending"
 
 
+def _rerun_app_key(name: str) -> str:
+    return f"{name}__rerun_app"
+
+
+def request_app_rerun(name: str) -> None:
+    """Da una callback: il prossimo giro dei filtri ricarica tutta la pagina."""
+    st.session_state[_rerun_app_key(name)] = True
+
+
+def render_fragment(name: str, body) -> None:
+    """
+    Disegna i filtri in un frammento: aprire o chiudere la tendina e
+    cambiare un filtro rieseguono solo i filtri, non tutta la pagina (sul
+    telefono era quello a far scattare le animazioni). «Applica», «Reset» e
+    la ricerca chiedono poi il ricaricamento di tutta la pagina.
+    """
+
+    def filters_fragment() -> None:
+        # Prima si disegnano i widget: se si ricaricasse la pagina prima,
+        # Streamlit butterebbe il valore dei widget non ancora disegnati
+        # (es. il testo appena scritto nella ricerca).
+        body()
+        if st.session_state.pop(_rerun_app_key(name), False):
+            st.rerun(scope="app")
+
+    filters_fragment.__name__ = filters_fragment.__qualname__ = f"filters_{name}"
+    st.fragment(filters_fragment)()
+
+
 def expander_key(name: str) -> str:
     return f"{name}__box"
 
@@ -89,6 +118,7 @@ def _apply(name: str) -> None:
         for key, default in defaults.items()
     }
     st.session_state[expander_key(name)] = False
+    request_app_rerun(name)
 
 
 def _reset(name: str) -> None:
@@ -96,6 +126,7 @@ def _reset(name: str) -> None:
     st.session_state[_applied_key(name)] = defaults
     _load_into_widgets(defaults)
     st.session_state[expander_key(name)] = False
+    request_app_rerun(name)
 
 
 def _on_box_toggle(name: str) -> None:
@@ -130,21 +161,23 @@ def has_unapplied_changes(name: str) -> bool:
 _PENDING_HTML = (
     '<div class="ft-filters-pending"><span></span>Modifiche non applicate</div>'
 )
+# Sempre presente (vuoto se non serve): così i pulsanti non vengono
+# ricreati, e non "lampeggiano", quando l'avviso compare o sparisce.
+_NO_PENDING_HTML = '<div class="ft-filters-pending is-empty"></div>'
 
 
 def render_buttons(name: str) -> None:
     """Pulsanti «Reset» e «Applica filtri» in fondo ai filtri, grandi uguali."""
     pending = has_unapplied_changes(name)
+    note = _PENDING_HTML if pending else _NO_PENDING_HTML
     if IS_ANDROID:
-        if pending:
-            st.html(_PENDING_HTML)
+        st.html(note)
         reset_col, apply_col = st.columns(2)
     else:
-        # PC: pulsanti piccoli in fondo a destra della barra dei filtri.
+        # PC: pulsanti in fondo a destra della barra dei filtri.
         note_col, reset_col, apply_col = st.columns([4.4, 1.3, 1.3], vertical_alignment="center")
-        if pending:
-            with note_col:
-                st.html(_PENDING_HTML)
+        with note_col:
+            st.html(note)
     with reset_col:
         st.button(
             "Reset",

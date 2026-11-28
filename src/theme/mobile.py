@@ -122,7 +122,9 @@ button, [data-testid="stPageLink"] a, [role="tab"], label {
     border: 1px solid transparent !important;
     background: transparent !important;
     text-decoration: none !important;
-    transition: background 160ms ease, transform 120ms ease;
+    /* Niente dissolvenza dello sfondo: la barra si ridisegna a ogni cambio
+       pagina e la scheda attiva sembrava spegnersi e riaccendersi. */
+    transition: transform 120ms ease;
 }
 
 .st-key-ft_mobile_tabbar [data-testid="stIconEmoji"] {
@@ -147,19 +149,8 @@ button, [data-testid="stPageLink"] a, [role="tab"], label {
     white-space: nowrap;
 }
 
-.st-key-ft_mobile_tabbar [class*="_on"] [data-testid="stPageLink"] a {
-    background: rgba(var(--ft-accent-rgb), 0.16) !important;
-    border-color: rgba(var(--ft-accent-rgb), 0.30) !important;
-}
-
-.st-key-ft_mobile_tabbar [class*="_on"] [data-testid="stIconEmoji"] {
-    filter: none;
-    opacity: 1;
-}
-
-.st-key-ft_mobile_tabbar [class*="_on"] [data-testid="stMarkdownContainer"] p {
-    color: var(--ft-accent-strong) !important;
-}
+/* Scheda attiva: la colora lo <style class="ft-tab-on"> scritto da
+   render_mobile_shell (navigation.py). */
 
 .st-key-ft_mobile_tabbar [data-testid="stPageLink"] a:active {
     transform: scale(0.92);
