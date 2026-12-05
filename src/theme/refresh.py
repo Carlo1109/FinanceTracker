@@ -1492,17 +1492,16 @@ div[class*="st-key-ft_page_transition"] {
     margin: 6px 0;
 }
 
-/* Popup: entrata animata. La card sale un poco dal basso crescendo e
-   comparendo, lo sfondo (velo e sfocatura) si dissolve. Streamlit 1.65 non
-   anima la card al centro, solo i pannelli laterali.
+/* Popup: entrata animata della sola card (sale un poco crescendo e
+   comparendo; trasformazione e opacità costano poco anche al telefono).
+   Lo sfondo NON si anima: in Streamlit 1.65 ha già una sua animazione di
+   300 ms, e una nostra sullo stesso elemento ripartiva da capo alla fine
+   della sua, facendo sparire e ricomparire tutto il popup; animare la
+   sfocatura, poi, pesa sul telefono. Streamlit 1.65 non anima la card.
    Selettori: card di Streamlit 1.65 (Android) e 1.58 (PC). */
 [data-testid="stDialog"] > div:has(> section[role="dialog"]),
 [data-testid="stDialog"] div[role="dialog"] {
     animation: ft-dialog-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-[data-testid="stDialog"] {
-    animation: ft-dialog-scrim-in 200ms ease-out both;
 }
 
 @keyframes ft-dialog-in {
@@ -1512,14 +1511,7 @@ div[class*="st-key-ft_page_transition"] {
     }
 }
 
-@keyframes ft-dialog-scrim-in {
-    from {
-        opacity: 0;
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    [data-testid="stDialog"],
     [data-testid="stDialog"] > div:has(> section[role="dialog"]),
     [data-testid="stDialog"] div[role="dialog"] {
         animation: none;
