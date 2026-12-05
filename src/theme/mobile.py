@@ -219,15 +219,30 @@ body:has([data-testid="stDialog"]) .st-key-ft_mobile_tabbar {
     backdrop-filter: none !important;
 }
 
+/* Unica eccezione: dietro a un popup aperto la pagina si vede sfocata (una
+   sola sfocatura a tutto schermo, solo finché il popup resta aperto). */
+[data-testid="stDialog"] {
+    -webkit-backdrop-filter: blur(8px) !important;
+    backdrop-filter: blur(8px) !important;
+    /* Velo più leggero del solito: la pagina sfocata deve vedersi. */
+    background: var(--ft-dialog-overlay-soft) !important;
+}
+
+/* Un solo velo: lo strato interno (PC, Streamlit 1.58) resta trasparente. */
+[data-testid="stDialog"] > div:has(> div[role="dialog"]) {
+    background: transparent !important;
+}
+
 /* Le card non si "rianimano" a ogni interazione. */
 [class*="ft-"] {
     animation: none !important;
 }
 
 /* Durante l'aggiornamento Streamlit sbiadisce la pagina: sul telefono
-   sembra uno scatto, quindi il contenuto resta pieno. */
+   sembra uno scatto, quindi il contenuto resta pieno. Tranne i pulsanti
+   spenti (es. «Azzera»), che altrimenti si accenderebbero per un attimo. */
 [data-stale="true"],
-[data-stale="true"] * {
+[data-stale="true"] *:not(:disabled) {
     opacity: 1 !important;
     transition: none !important;
 }
@@ -784,16 +799,27 @@ input, textarea, select, [data-testid="stSelectbox"] input {
         padding-bottom: 6px !important;
     }
 
-    /* Dialog: foglio a tutta larghezza, quasi a tutta altezza, che scorre al suo interno. */
+    /* Dialog: card centrata nello schermo (stesso spazio sopra e sotto),
+       larga come le card della pagina e alta al massimo l'80% dello schermo;
+       se il contenuto è più lungo scorre al suo interno.
+       Streamlit la allinea in alto con 48 px di margine: la si centra qui.
+       Primo selettore: Streamlit 1.65 (Android); secondo: 1.58 (PC). */
+    [data-testid="stDialog"]:has(> div > section[role="dialog"]),
+    [data-testid="stDialog"] > div:has(> div[role="dialog"]) {
+        align-items: center !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+    }
+
     /* Il contenitore esterno ha margini fissi di Streamlit e overflow nascosto:
        lo allarghiamo noi e il foglio lo riempie (niente bordo destro tagliato). */
     [data-testid="stDialog"] > div:has(> section[role="dialog"]) {
         box-sizing: border-box !important;
-        width: calc(100vw - 16px) !important;
+        width: calc(100vw - 28px) !important;
         min-width: 0 !important;
-        max-width: calc(100vw - 16px) !important;
+        max-width: calc(100vw - 28px) !important;
         flex: 0 0 auto !important;
-        margin: 10px 8px !important;
+        margin: 0 14px !important;
         left: 0 !important;
         right: 0 !important;
         background: transparent !important;
@@ -801,14 +827,15 @@ input, textarea, select, [data-testid="stSelectbox"] input {
         -webkit-backdrop-filter: none !important;
     }
 
-    [data-testid="stDialog"] section[role="dialog"] {
+    [data-testid="stDialog"] section[role="dialog"],
+    [data-testid="stDialog"] div[role="dialog"] {
         box-sizing: border-box !important;
         display: flex !important;
         flex-direction: column !important;
         width: 100% !important;
         min-width: 0 !important;
         max-width: 100% !important;
-        max-height: calc(100dvh - 20px) !important;
+        max-height: min(80dvh, calc(100dvh - 48px)) !important;
         margin: 0 !important;
         padding: 0 0 calc(10px + env(safe-area-inset-bottom)) 0 !important;
         border-radius: 22px !important;
@@ -817,6 +844,14 @@ input, textarea, select, [data-testid="stSelectbox"] input {
         background-color: var(--ft-menu-bg) !important;
         overflow-x: hidden !important;
         overscroll-behavior: contain;
+    }
+
+    /* PC (Streamlit 1.58): il foglio è anche il contenitore, quindi i margini
+       e la larghezza li prende lui. */
+    [data-testid="stDialog"] > div > div[role="dialog"] {
+        width: calc(100vw - 28px) !important;
+        max-width: calc(100vw - 28px) !important;
+        margin: 0 14px !important;
     }
 
     /* Titolo fisso in alto mentre si scorre: la ✕ non copre più il contenuto. */

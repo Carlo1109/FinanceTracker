@@ -94,6 +94,10 @@ def _theme_values(theme_id: str, accent_id: str) -> dict[str, str]:
         "dialog_overlay": (
             "rgba(15, 23, 42, 0.34)" if is_light else "rgba(3, 6, 14, 0.66)"
         ),
+        # Telefono: velo più leggero, perché dietro al popup si veda la pagina sfocata.
+        "dialog_overlay_soft": (
+            "rgba(15, 23, 42, 0.22)" if is_light else "rgba(3, 6, 14, 0.38)"
+        ),
         # Sfondi solidi per popover (niente navy Streamlit sotto il trasparente)
         "menu_bg": theme.menu_bg,
         "field_border": theme.field_border,
@@ -119,6 +123,7 @@ def _root_vars_css(theme_id: str, accent_id: str) -> str:
     --ft-border-strong: {theme.border_strong};
     --ft-field-border: {values["field_border"]};
     --ft-dialog-overlay: {values["dialog_overlay"]};
+    --ft-dialog-overlay-soft: {values["dialog_overlay_soft"]};
     --ft-text: {theme.text};
     --ft-muted: {theme.muted};
     --ft-subtle: {theme.subtle};
@@ -1952,20 +1957,6 @@ div[class*="st-key-ft_dashboard_income_distribution"]
     padding-left: 8px;
 }
 
-.ft-category-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: var(--ft-scrollbar) transparent;
-}
-
-.ft-category-scroll::-webkit-scrollbar {
-    width: 6px;
-}
-
-.ft-category-scroll::-webkit-scrollbar-thumb {
-    background: var(--ft-scrollbar);
-    border-radius: 8px;
-}
-
 .ft-brand-finance {
     color: var(--ft-text);
 }
@@ -1984,12 +1975,4 @@ div[class*="st-key-ft_dashboard_income_distribution"]
     font-weight: 750;
 }
 
-::-webkit-scrollbar {
-    width: 8px;
-}
-
-::-webkit-scrollbar-thumb {
-    background: var(--ft-scrollbar);
-    border-radius: 8px;
-}
 """

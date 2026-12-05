@@ -174,17 +174,13 @@ def render_buttons(name: str) -> None:
     """
     «Azzera» (discreto) e «Applica filtri» in fondo ai filtri.
 
-    «Applica filtri» si accende solo quando ci sono modifiche da applicare;
-    «Azzera» si spegne quando non c'è nessun filtro da togliere. Lo stato
-    sta in un segnaposto nascosto letto dal CSS (:has): i pulsanti restano
-    gli stessi e non vengono ricreati quando lo stato cambia.
+    «Applica filtri» si accende solo quando ci sono modifiche da applicare
+    (stato in un segnaposto nascosto letto dal CSS con :has, così il
+    pulsante resta lo stesso); «Azzera» è spento quando non c'è nessun
+    filtro da togliere.
     """
-    if has_unapplied_changes(name):
-        state = "is-pending"
-    elif _filters_at_default(name):
-        state = "is-default"
-    else:
-        state = ""
+    pending = has_unapplied_changes(name)
+    nothing_to_reset = not pending and _filters_at_default(name)
     with st.container(
         key=f"{name}__actions",
         horizontal=True,
@@ -192,7 +188,7 @@ def render_buttons(name: str) -> None:
         vertical_alignment="center",
         gap="small",
     ):
-        st.html(f'<div class="ft-filters-state {state}"></div>')
+        st.html(f'<div class="ft-filters-state{" is-pending" if pending else ""}"></div>')
         st.button(
             "Azzera",
             key=f"{name}__reset_btn",
@@ -201,6 +197,9 @@ def render_buttons(name: str) -> None:
             help="Togli tutti i filtri",
             on_click=_reset,
             args=(name,),
+            # Nessun filtro da togliere: spento già da subito (prima lo
+            # attenuava il CSS un attimo dopo, e il pulsante lampeggiava).
+            disabled=nothing_to_reset,
         )
         st.button(
             "Applica filtri",

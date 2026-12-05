@@ -585,7 +585,7 @@ div[class*="_filters__actions"] div[class*="_filters__reset_btn"] button {
     background: transparent !important;
     box-shadow: none !important;
     color: var(--ft-muted) !important;
-    transition: opacity 160ms ease, color 160ms ease, background 160ms ease;
+    transition: color 160ms ease, background 160ms ease;
 }
 
 div[class*="_filters__actions"] div[class*="_filters__reset_btn"] button:hover {
@@ -593,8 +593,9 @@ div[class*="_filters__actions"] div[class*="_filters__reset_btn"] button:hover {
     background: var(--ft-raised) !important;
 }
 
-div[class*="_filters__actions"]:has(.ft-filters-state.is-default) div[class*="_filters__reset_btn"] button {
+div[class*="_filters__actions"] div[class*="_filters__reset_btn"] button:disabled {
     opacity: 0.4;
+    cursor: default;
 }
 
 div[class*="_filters__actions"] div[class*="_filters__apply_btn"] button {
@@ -1462,41 +1463,38 @@ div[class*="st-key-ft_page_transition"] {
 
 /* ================================================================ scrollbar */
 
-::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-/* Menu a tendina: barra di scorrimento sottilissima (3 px). Streamlit vi
-   mette scrollbar-width/scrollbar-color e con quelle Chrome ignora le regole
-   ::-webkit-scrollbar: si rimettono ad auto. */
-[data-testid$="VirtualDropdown"],
-[data-testid$="VirtualDropdown"] *,
-[data-baseweb="popover"] ul,
-[data-baseweb="popover"] ul * {
+/* Barre di scorrimento sottili (3 px) in tutta l'app, come nei menu a
+   tendina. Streamlit mette scrollbar-width/scrollbar-color su alcuni
+   contenitori (es. la pagina, 10 px) e con quelle il browser ignora le
+   regole ::-webkit-scrollbar: si rimettono ad auto. Le barre nascoste apposta
+   (::-webkit-scrollbar { display: none }) restano nascoste. */
+* {
     scrollbar-width: auto !important;
     scrollbar-color: auto !important;
 }
 
-[data-testid$="VirtualDropdown"] *::-webkit-scrollbar,
-[data-testid$="VirtualDropdown"]::-webkit-scrollbar,
-[data-baseweb="popover"] *::-webkit-scrollbar,
-[data-baseweb="menu"]::-webkit-scrollbar {
-    width: 3px !important;
-    height: 3px !important;
+::-webkit-scrollbar {
+    width: 3px;
+    height: 3px;
 }
 
-[data-testid$="VirtualDropdown"] *::-webkit-scrollbar-thumb,
-[data-testid$="VirtualDropdown"]::-webkit-scrollbar-thumb,
-[data-baseweb="popover"] *::-webkit-scrollbar-thumb,
-[data-baseweb="menu"]::-webkit-scrollbar-thumb {
+::-webkit-scrollbar-thumb {
     background: var(--ft-scrollbar);
     border-radius: 3px;
 }
 
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
 [data-testid$="VirtualDropdown"] *::-webkit-scrollbar-track,
 [data-baseweb="popover"] *::-webkit-scrollbar-track {
-    background: transparent;
     margin: 6px 0;
+}
+
+/* Popup: la barra si ferma prima degli angoli arrotondati (lì non c'è contenuto). */
+[data-testid="stDialog"] [role="dialog"]::-webkit-scrollbar-track {
+    margin: 22px 0;
 }
 """
 
