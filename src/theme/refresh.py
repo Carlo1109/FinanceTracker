@@ -55,6 +55,13 @@ REFRESH_CSS = r"""
     to { visibility: visible; }
 }
 
+/* Spazio della barra di scorrimento sempre riservato: cambiando pagina
+   (pagina nuova ancora corta, senza barra) la larghezza non cambia, quindi
+   il contenuto non salta di lato e la barra in basso non si allunga. */
+[data-testid="stMain"] {
+    scrollbar-gutter: stable;
+}
+
 /* Pulsante «Torna su» e numeri che contano: componenti senza nulla da disegnare. */
 .st-key-ft_count_up,
 .st-key-ft_back_to_top {
@@ -109,6 +116,10 @@ REFRESH_CSS = r"""
 .ft-kpi.is-clickable.ft-pressed,
 .ft-kpi.is-clickable.is-pressed {
     transform: scale(0.97);
+    /* Velo nel colore della card (verde, rosso, viola), sopra il suo fondo. */
+    background:
+        linear-gradient(rgba(var(--tone-rgb), 0.12), rgba(var(--tone-rgb), 0.12)),
+        var(--ft-panel);
 }
 
 [data-testid="stPageLink"] a.ft-pressed {

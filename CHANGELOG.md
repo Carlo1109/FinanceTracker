@@ -13,8 +13,9 @@ Importi nascosti con un tocco, più collegamenti verso Movimenti, barra in basso
 ### Interfaccia
 
 - Android: **barra in basso fluttuante**, a pillola e con le sole icone (come Instagram); la scheda attiva ha lo sfondo a pillola
+- Spazio della barra di scorrimento sempre riservato: cambiando pagina il contenuto non salta di lato, e la barra in basso resta allineata alle card
 - Home: la **Liquidità conta** da 0 al suo valore in mezzo secondo quando apri l'app o torni sulla Home (non quando applichi un filtro)
-- **Riscontro al tocco** uguale per card, righe dei movimenti e delle categorie, giorni del calendario, voci del menu e barra in basso: un breve rimpicciolimento con un velo di colore, visibile anche con un tocco veloce
+- **Riscontro al tocco** uguale per card, righe dei movimenti e delle categorie, giorni del calendario, voci del menu e barra in basso: un breve rimpicciolimento con un velo di colore (sulle card della Home nel colore della card), visibile anche con un tocco veloce
 - Pulsante **Torna su** (freccia in basso a destra, sul telefono sopra la barra): compare quando hai scorso la pagina e riporta in cima
 - Filtri (Home e Movimenti): **Applica filtri** resta spento finché non cambi qualcosa e si accende quando ci sono modifiche da applicare (al posto della scritta «Modifiche non applicate»); **Reset** diventa **Azzera**, un pulsante leggero con ↺ che si attenua quando non c'è nessun filtro da togliere. Sul telefono «Applica filtri» occupa il resto della riga
 - Home: importo della **Spesa principale in rosso** e della **Fonte principale in verde** (prima entrambi blu)
