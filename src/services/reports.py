@@ -280,6 +280,7 @@ def build_month_report(
         days.append(
             {
                 "day": day,
+                "date": stamp.isoformat(),
                 "label": f"{WEEKDAYS_IT[stamp.weekday()].capitalize()} {day} "
                 f"{MONTHS_IT[period.month - 1].lower()}",
                 "value": round(sum(value for _, value in items), 2),

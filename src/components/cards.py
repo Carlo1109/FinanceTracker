@@ -222,14 +222,27 @@ def render_kpi_card(
     tone: str | None = None,
     extra_html: str = "",
     extra_class: str = "",
-) -> None:
-    """KPI; extra_html (già sicuro) va sotto il valore, prima del confronto."""
+    click: str | None = None,
+    key: str | None = None,
+) -> str | None:
+    """
+    KPI; extra_html (già sicuro) va sotto il valore, prima del confronto.
+
+    Con ``click`` (e ``key``) la card si tocca: restituisce ``click`` quando
+    viene toccata, altrimenti None.
+    """
     tone = tone or _KPI_TONES.get(value_color, "accent")
     glyph = icon or KPI_ICONS.get(title, "•")
     size_class = _amount_size_class(value)
-    render_html(
+    click_attrs = (
+        f' data-ft-click="{html.escape(click)}" role="button" tabindex="0"'
+        if click is not None
+        else ""
+    )
+    clickable = " is-clickable" if click is not None else ""
+    markup = compact_html(
         f"""
-        <div class="ft-kpi-card ft-kpi is-{tone} {extra_class}">
+        <div class="ft-kpi-card ft-kpi is-{tone}{clickable} {extra_class}"{click_attrs}>
           <div class="ft-kpi-head">
             <span class="ft-kpi-icon">{html.escape(glyph)}</span>
             <span class="ft-kicker">{html.escape(title)}</span>
@@ -242,6 +255,12 @@ def render_kpi_card(
         </div>
         """
     )
+    if click is None:
+        st.markdown(markup, unsafe_allow_html=True)
+        return None
+    from src.components.clickable_html import clickable_html
+
+    return clickable_html(markup, key=key or f"ft_kpi_link_{title}")
 
 
 def _info_card_body_html(

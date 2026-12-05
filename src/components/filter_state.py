@@ -7,7 +7,7 @@ salvati a parte in session_state. Così:
 - cambiare periodo, conto o tipo non ricalcola nulla finché non si preme
   «Applica filtri» (sul telefono la tendina si chiude);
 - chiudendo la tendina senza applicare, la bozza torna ai filtri applicati;
-- «Reset» rimette nessun filtro;
+- «Azzera» rimette nessun filtro;
 - i filtri applicati restano anche cambiando pagina (Streamlit invece
   cancella lo stato dei widget non disegnati: qui lo si ripristina).
 
@@ -20,8 +20,6 @@ from __future__ import annotations
 from typing import Any
 
 import streamlit as st
-
-from src.utils.platform import IS_ANDROID
 
 
 def _applied_key(name: str) -> str:
@@ -49,7 +47,7 @@ def render_fragment(name: str, body) -> None:
     """
     Disegna i filtri in un frammento: aprire o chiudere la tendina e
     cambiare un filtro rieseguono solo i filtri, non tutta la pagina (sul
-    telefono era quello a far scattare le animazioni). «Applica», «Reset» e
+    telefono era quello a far scattare le animazioni). «Applica», «Azzera» e
     la ricerca chiedono poi il ricaricamento di tutta la pagina.
     """
 
@@ -145,54 +143,70 @@ def filters_expander(name: str, label: str = "Filtri"):
     )
 
 
+def _differs(draft: Any, value: Any) -> bool:
+    if isinstance(draft, (list, tuple)) or isinstance(value, (list, tuple)):
+        return sorted(map(str, draft or [])) != sorted(map(str, value or []))
+    return draft != value
+
+
 def has_unapplied_changes(name: str) -> bool:
     """True se i widget mostrano filtri diversi da quelli applicati."""
     applied = st.session_state.get(_applied_key(name), {})
-    for key, value in applied.items():
-        draft = st.session_state.get(key, value)
-        if isinstance(draft, (list, tuple)) or isinstance(value, (list, tuple)):
-            if sorted(map(str, draft or [])) != sorted(map(str, value or [])):
-                return True
-        elif draft != value:
-            return True
-    return False
+    return any(
+        _differs(st.session_state.get(key, value), value)
+        for key, value in applied.items()
+    )
 
 
-_PENDING_HTML = (
-    '<div class="ft-filters-pending"><span></span>Modifiche non applicate</div>'
-)
-# Sempre presente (vuoto se non serve): così i pulsanti non vengono
-# ricreati, e non "lampeggiano", quando l'avviso compare o sparisce.
-_NO_PENDING_HTML = '<div class="ft-filters-pending is-empty"></div>'
+def _filters_at_default(name: str) -> bool:
+    """True se i filtri applicati sono quelli di partenza («Azzera» non serve)."""
+    applied = st.session_state.get(_applied_key(name), {})
+    defaults = st.session_state.get(_defaults_key(name), {})
+    # Default None = scelto dal widget (es. il mese): non si confronta.
+    return not any(
+        _differs(applied.get(key), value)
+        for key, value in defaults.items()
+        if value is not None
+    )
 
 
 def render_buttons(name: str) -> None:
-    """Pulsanti «Reset» e «Applica filtri» in fondo ai filtri, grandi uguali."""
-    pending = has_unapplied_changes(name)
-    note = _PENDING_HTML if pending else _NO_PENDING_HTML
-    if IS_ANDROID:
-        st.html(note)
-        reset_col, apply_col = st.columns(2)
+    """
+    «Azzera» (discreto) e «Applica filtri» in fondo ai filtri.
+
+    «Applica filtri» si accende solo quando ci sono modifiche da applicare;
+    «Azzera» si spegne quando non c'è nessun filtro da togliere. Lo stato
+    sta in un segnaposto nascosto letto dal CSS (:has): i pulsanti restano
+    gli stessi e non vengono ricreati quando lo stato cambia.
+    """
+    if has_unapplied_changes(name):
+        state = "is-pending"
+    elif _filters_at_default(name):
+        state = "is-default"
     else:
-        # PC: pulsanti in fondo a destra della barra dei filtri.
-        note_col, reset_col, apply_col = st.columns([4.4, 1.3, 1.3], vertical_alignment="center")
-        with note_col:
-            st.html(note)
-    with reset_col:
+        state = ""
+    with st.container(
+        key=f"{name}__actions",
+        horizontal=True,
+        horizontal_alignment="right",
+        vertical_alignment="center",
+        gap="small",
+    ):
+        st.html(f'<div class="ft-filters-state {state}"></div>')
         st.button(
-            "Reset",
+            "Azzera",
             key=f"{name}__reset_btn",
-            type="secondary",
-            width="stretch",
+            type="tertiary",
+            icon=":material/restart_alt:",
+            help="Togli tutti i filtri",
             on_click=_reset,
             args=(name,),
         )
-    with apply_col:
         st.button(
             "Applica filtri",
             key=f"{name}__apply_btn",
             type="primary",
-            width="stretch",
+            icon=":material/check:",
             on_click=_apply,
             args=(name,),
         )

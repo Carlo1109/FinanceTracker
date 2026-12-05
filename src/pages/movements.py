@@ -22,7 +22,7 @@ from src.components.export_dialog import (
     open_export_confirm_dialog,
     render_pending_export_dialog,
 )
-from src.components.navigation import switch_to
+from src.components.navigation import page_title, switch_to
 from src.services.analytics import (
     INVESTMENT_CATEGORY,
     MOVEMENT_TYPE_FILTERS,
@@ -548,6 +548,45 @@ def movement_filter_defaults() -> dict:
         for part in ("day", "month", "year"):
             defaults[f"{prefix}_{part}"] = None
     return defaults
+
+
+def _date_parts(prefix: str, value) -> dict:
+    stamp = pd.Timestamp(value)
+    return {
+        f"{prefix}_day": int(stamp.day),
+        f"{prefix}_month": int(stamp.month),
+        f"{prefix}_year": int(stamp.year),
+    }
+
+
+def open_movements(
+    *,
+    period: str,
+    selected_month: str | None = None,
+    start=None,
+    end=None,
+    accounts: list[str] | None = None,
+    types: list[str] | None = None,
+    category: str | None = None,
+) -> None:
+    """Apre Movimenti con questi filtri (dalla Home e dal Report)."""
+    values: dict = {
+        "movements_period_mode": period,
+        "movements_accounts": list(accounts or []),
+        "movements_types": list(types or []),
+    }
+    if category:
+        values["movements_category"] = category
+    if period == "Mese specifico" and selected_month:
+        values["movements_month"] = selected_month
+    elif period == PERIOD_CUSTOM and start and end:
+        values.update(_date_parts("movements_from", start))
+        values.update(_date_parts("movements_to", end))
+
+    filter_state.request(MOVEMENTS_FILTERS, values)
+    # Una ricerca scritta prima mostrerebbe altro.
+    st.session_state["movements_search"] = ""
+    switch_to("movements")
 
 
 def _applied_date(applied: dict, prefix: str, fallback: date) -> date:
@@ -1229,7 +1268,7 @@ def render_movement_popups() -> None:
 
 
 def show_movements() -> None:
-    st.title("Movimenti")
+    page_title("Movimenti")
     st.caption("Cerca, filtra e modifica i movimenti salvati.")
     _show_queued_toast()
     _render_pending_undo_dialog()
@@ -1650,7 +1689,7 @@ def show_movements() -> None:
         with c5:
             render_kpi_card(
                 "Liquidità",
-                signed_euro(account_saldo),
+                euro(account_saldo),  # un saldo: niente "+"
                 value_color=saldo_color,
             )
 

@@ -15,6 +15,102 @@ volta sola dalla pagina di avvio (ft.css).
 """
 
 REFRESH_CSS = r"""
+/* Pulsante «Torna su»: compare dopo aver scorso la pagina. */
+.st-key-ft_back_to_top {
+    display: none !important;
+}
+
+.ft-to-top {
+    position: fixed;
+    right: 22px;
+    bottom: 24px;
+    z-index: 999990;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid var(--ft-border-strong);
+    background: var(--ft-panel-solid);
+    color: var(--ft-text);
+    box-shadow: var(--ft-shadow-soft);
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+    pointer-events: none;
+    transition: opacity 180ms ease, transform 180ms ease, background 160ms ease;
+}
+
+.ft-to-top.is-on {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+
+.ft-to-top:hover {
+    background: rgba(var(--ft-accent-rgb), 0.16);
+    color: var(--ft-accent-strong);
+}
+
+/* Report: frecce ‹ › accanto al mese, alte come il menu a tendina. */
+.st-key-ft_report_period {
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+}
+
+.st-key-ft_report_period > [class*="st-key-report_month"]:not([class*="_prev"]):not([class*="_next"]),
+.st-key-ft_report_period > [class*="st-key-report_year"]:not([class*="_prev"]):not([class*="_next"]) {
+    flex: 1 1 auto !important;
+    min-width: 0;
+}
+
+.st-key-ft_report_period .stButton > button {
+    width: 40px;
+    height: 40px;
+    min-height: 40px !important;
+    padding: 0 !important;
+    border-radius: 12px !important;
+}
+
+.st-key-ft_report_period .stButton > button:disabled {
+    opacity: 0.35;
+}
+
+/* Gesto di scorrimento (telefono): il componente non disegna nulla. */
+.st-key-ft_report_swipe {
+    display: none !important;
+}
+
+/* Card della Home che si toccano (aprono Movimenti). */
+.ft-kpi.is-clickable {
+    cursor: pointer;
+}
+
+.ft-kpi.is-clickable.is-pressed {
+    transform: scale(0.98);
+}
+
+/* Freccia «›» in alto a destra, come le righe che si toccano. */
+.ft-kpi.is-clickable .ft-kpi-head::after {
+    content: "›";
+    margin-left: auto;
+    color: var(--ft-muted);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+/* Modalità privacy: --ft-private vale blur(…) solo con gli importi nascosti. */
+.ft-hero-value, .ft-hero-stat strong, .ft-kpi-value, .ft-split-legend span,
+.ft-info-card-amount, .ft-info-card:not(:has(.ft-info-card-amount)) .ft-info-card-value,
+.ft-cat-amount, .ft-cat-total strong, .ft-special-amount, .ft-special-quota b,
+.ft-highlight-copy b, .ft-cmp-table td:not(:first-child), .ft-top-amount,
+.ft-spec-month-total, .ft-spec-year-total span:last-child {
+    filter: var(--ft-private, none);
+    transition: filter 180ms ease;
+}
+
 /* ================================================================ base */
 
 [data-testid="stAppViewContainer"] {
@@ -424,45 +520,70 @@ div[class*="st-key-ft_report_card"] {
     border-top: 1px solid var(--ft-border);
 }
 
-/* «Reset» e «Applica filtri»: stessa larghezza e altezza, su PC e telefono. */
-div[class*="st-key-"][class*="_filters__reset_btn"],
-div[class*="st-key-"][class*="_filters__apply_btn"],
-div[class*="st-key-"][class*="_filters__reset_btn"] > div,
-div[class*="st-key-"][class*="_filters__apply_btn"] > div {
-    width: 100% !important;
-}
-
-div[class*="st-key-"][class*="_filters__reset_btn"] button,
-div[class*="st-key-"][class*="_filters__apply_btn"] button {
-    width: 100% !important;
-    height: 42px !important;
-    min-height: 42px !important;
-    max-height: 42px !important;
-    padding-top: 0 !important;
-    padding-bottom: 0 !important;
-}
-
-/* Filtri cambiati ma non ancora applicati (vicino ad «Applica filtri»). */
-[data-testid="stElementContainer"]:has(> [data-testid="stHtml"] .ft-filters-pending.is-empty),
-[data-testid="stElementContainer"]:has(.ft-filters-pending.is-empty) {
+/* Azioni dei filtri: «Azzera» discreto; «Applica filtri» quieto finché non
+   ci sono modifiche, acceso quando ce ne sono (stato in .ft-filters-state). */
+[class*="_filters__actions"] [data-testid="stElementContainer"]:has(.ft-filters-state) {
     display: none !important;
 }
 
-.ft-filters-pending {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ft-accent);
+div[class*="_filters__actions"] div[class*="_filters__reset_btn"] button {
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 12px !important;
+    border: none !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--ft-muted) !important;
+    transition: opacity 160ms ease, color 160ms ease, background 160ms ease;
 }
 
-.ft-filters-pending span {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--ft-accent);
-    box-shadow: 0 0 0 4px rgba(var(--ft-accent-rgb), 0.18);
+div[class*="_filters__actions"] div[class*="_filters__reset_btn"] button:hover {
+    color: var(--ft-text) !important;
+    background: var(--ft-raised) !important;
+}
+
+div[class*="_filters__actions"]:has(.ft-filters-state.is-default) div[class*="_filters__reset_btn"] button {
+    opacity: 0.4;
+}
+
+div[class*="_filters__actions"] div[class*="_filters__apply_btn"] button {
+    height: 40px !important;
+    min-height: 40px !important;
+    min-width: 168px;
+    padding: 0 18px !important;
+    border-radius: 12px !important;
+    background: var(--ft-raised) !important;
+    border: 1px solid var(--ft-border-strong) !important;
+    box-shadow: none !important;
+    color: var(--ft-muted) !important;
+    transition: background 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+div[class*="_filters__actions"]:has(.ft-filters-state.is-pending) div[class*="_filters__apply_btn"] button {
+    background: var(--ft-accent-strong) !important;
+    border-color: transparent !important;
+    color: var(--ft-primary-btn-text) !important;
+    box-shadow: 0 10px 22px -12px rgba(var(--ft-accent-rgb), 0.9) !important;
+}
+
+/* Colori del testo e dell'icona scritti per esteso: tra pulsante e testo c'è
+   un elemento col colore del testo normale, quindi «inherit» non basta. */
+div[class*="_filters__actions"] .stButton > button p {
+    font-weight: 700 !important;
+}
+
+div[class*="_filters__actions"] div[class*="_filters__reset_btn"] button :is(p, [data-testid="stIconMaterial"]) {
+    color: var(--ft-muted) !important;
+}
+
+div[class*="_filters__actions"] div[class*="_filters__reset_btn"] button:hover :is(p, [data-testid="stIconMaterial"]),
+div[class*="_filters__actions"] div[class*="_filters__apply_btn"] button :is(p, [data-testid="stIconMaterial"]) {
+    color: var(--ft-text) !important;
+}
+
+div[class*="_filters__actions"]:has(.ft-filters-state.is-pending) div[class*="_filters__apply_btn"] button :is(p, [data-testid="stIconMaterial"]) {
+    color: var(--ft-primary-btn-text) !important;
 }
 
 /* Elenco categorie cliccabile (componente): stesso margine sotto di prima,
@@ -1332,6 +1453,42 @@ div[class*="st-key-ft_page_transition"] {
 
 # Solo PC (sul telefono le KPI hanno altezze fisse in MOBILE_REFRESH_CSS).
 DESKTOP_REFRESH_CSS = r"""
+/* Occhio della modalità privacy: come una voce del menu. */
+.st-key-ft_privacy_toggle button {
+    width: 100%;
+    min-height: 42px;
+    justify-content: flex-start !important;
+    gap: 10px;
+    padding: 0 14px !important;
+    border: 1px solid transparent !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--ft-nav-text) !important;
+}
+
+.st-key-ft_privacy_toggle button:hover {
+    background: rgba(var(--ft-accent-rgb), 0.08) !important;
+    color: var(--ft-text) !important;
+}
+
+.st-key-ft_privacy_toggle button > div {
+    justify-content: flex-start !important;
+}
+
+.st-key-ft_privacy_toggle button :is(p, [data-testid="stIconMaterial"]) {
+    color: var(--ft-nav-text) !important;
+}
+
+.st-key-ft_privacy_toggle button:hover :is(p, [data-testid="stIconMaterial"]) {
+    color: var(--ft-text) !important;
+}
+
+.st-key-ft_privacy_toggle button p {
+    font-size: 14px !important;
+    font-weight: 650 !important;
+}
+
 /* Riga dei KPI: tutte le card alte come la più alta (nel report Risparmio e
    Tasso hanno la riga investito / liquidità in più). La colonna passa la sua
    altezza fino alla card. Solo la riga più interna: anche la pagina
@@ -1361,6 +1518,54 @@ DESKTOP_REFRESH_CSS = r"""
 """
 
 MOBILE_REFRESH_CSS = r"""
+/* «Torna su» sopra la barra in basso. */
+.ft-to-top {
+    right: 16px;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+/* Titolo della pagina con l'occhio della privacy accanto. */
+.st-key-ft_title_row {
+    gap: 10px !important;
+    flex-wrap: nowrap !important;
+}
+
+.st-key-ft_privacy_toggle button {
+    width: 34px;
+    height: 34px;
+    min-height: 34px !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    border: none !important;
+    background: var(--ft-raised) !important;
+    color: var(--ft-muted) !important;
+}
+
+.st-key-ft_privacy_toggle [data-testid="stIconMaterial"] {
+    font-size: 18px !important;
+    color: var(--ft-muted) !important;
+}
+
+/* Filtri: «Applica filtri» prende il resto della riga (più facile da toccare). */
+div[class*="_filters__actions"] {
+    flex-wrap: nowrap !important;
+}
+
+div[class*="_filters__actions"] div[class*="_filters__apply_btn"] {
+    flex: 1 1 auto !important;
+}
+
+div[class*="_filters__actions"] div[class*="_filters__apply_btn"] button {
+    width: 100%;
+    height: 44px !important;
+    min-height: 44px !important;
+}
+
+div[class*="_filters__actions"] div[class*="_filters__reset_btn"] button {
+    height: 44px !important;
+    min-height: 44px !important;
+}
+
 /* ================================================================ telefono */
 
 [data-testid="stAppViewContainer"] {
@@ -1567,7 +1772,7 @@ div[class*="st-key-ft_report_card"] {
     font-size: 10.5px !important;
 }
 
-/* Icone Material nella barra in basso (es. "Nuovo"): stessa misura delle emoji. */
+/* Icone Material nella barra in basso. */
 .st-key-ft_mobile_tabbar [data-testid="stIconMaterial"] {
     font-size: 26px !important;
     line-height: 1 !important;

@@ -127,14 +127,6 @@ button, [data-testid="stPageLink"] a, [role="tab"], label {
     transition: transform 120ms ease;
 }
 
-.st-key-ft_mobile_tabbar [data-testid="stIconEmoji"] {
-    font-size: 21px !important;
-    line-height: 1 !important;
-    margin: 0 !important;
-    filter: saturate(0.75);
-    opacity: 0.8;
-}
-
 .st-key-ft_mobile_tabbar [data-testid="stPageLink"] a > span {
     margin: 0 !important;
 }

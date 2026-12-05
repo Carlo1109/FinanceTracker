@@ -64,10 +64,12 @@ def _settings() -> None:
     show_settings()
 
 
+# Icone Material (non emoji): stesso disegno su ogni telefono e PC, col colore
+# del tema (le emoji cambiano da un sistema all'altro, es. ➕ su Samsung).
 dashboard_page = st.Page(
     _dashboard,
     title="Dashboard",
-    icon="🏠",
+    icon=":material/home:",
     url_path="dashboard",
     default=True,
 )
@@ -75,15 +77,13 @@ dashboard_page = st.Page(
 movements_page = st.Page(
     _movements,
     title="Movimenti",
-    icon="💳",
+    icon=":material/receipt_long:",
     url_path="movimenti",
 )
 
 manual_entry_page = st.Page(
     _manual_entry,
     title="Nuovo movimento",
-    # Icona Material (non emoji): su alcuni telefoni, es. Samsung, l'emoji ➕
-    # è disegnata dentro un quadrato blu.
     icon=":material/add:",
     url_path="nuovo-movimento",
 )
@@ -91,31 +91,31 @@ manual_entry_page = st.Page(
 reports_page = st.Page(
     _reports,
     title="Report",
-    icon="📊",
+    icon=":material/bar_chart:",
     url_path="report",
 )
 
 import_page = st.Page(
     _import_data,
     title="Importa dati",
-    icon="📥",
+    icon=":material/download:",
     url_path="importa-dati",
 )
 
 settings_page = st.Page(
     _settings,
     title="Impostazioni",
-    icon="⚙️",
+    icon=":material/settings:",
     url_path="impostazioni",
 )
 
 NAV_ITEMS = [
-    NavItem(dashboard_page, "Dashboard", "🏠"),
-    NavItem(movements_page, "Movimenti", "💳"),
+    NavItem(dashboard_page, "Dashboard", ":material/home:"),
+    NavItem(movements_page, "Movimenti", ":material/receipt_long:"),
     NavItem(manual_entry_page, "Nuovo movimento", ":material/add:"),
-    NavItem(reports_page, "Report", "📊"),
-    NavItem(import_page, "Importa dati", "📥"),
-    NavItem(settings_page, "Impostazioni", "⚙️"),
+    NavItem(reports_page, "Report", ":material/bar_chart:"),
+    NavItem(import_page, "Importa dati", ":material/download:"),
+    NavItem(settings_page, "Impostazioni", ":material/settings:"),
 ]
 
 register_pages(

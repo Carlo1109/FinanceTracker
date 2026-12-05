@@ -53,6 +53,7 @@ _CSS = r"""
   padding: 6px 6px 8px 6px; font-size: 12px; font-weight: 750; letter-spacing: .06em;
   text-transform: uppercase; color: var(--ft-subtle, #94a3b8);
 }
+.ml-amt, .ml-day b { filter: var(--ft-private, none); transition: filter 180ms ease; }
 .ml-day b { font-weight: 750; letter-spacing: 0; text-transform: none; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .ml-card {
   border-radius: var(--ft-radius, 20px); overflow: hidden;

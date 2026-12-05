@@ -26,7 +26,7 @@ from src.components import filter_state
 from src.components.charts import donut_chart, xy_chart
 from src.components.clickable_html import clickable_html
 from src.components.date_input import themed_date_input
-from src.components.navigation import switch_to
+from src.components.navigation import page_title, switch_to
 from src.database.db import database_version
 from src.services.analytics import (
     MOVEMENT_TYPE_FILTERS,
@@ -778,46 +778,6 @@ def _render_filters(
     )
 
 
-def _date_parts(prefix: str, value) -> dict:
-    stamp = pd.Timestamp(value)
-    return {
-        f"{prefix}_day": int(stamp.day),
-        f"{prefix}_month": int(stamp.month),
-        f"{prefix}_year": int(stamp.year),
-    }
-
-
-def _open_category_in_movements(
-    category: str,
-    *,
-    period: str,
-    selected_month: str | None,
-    custom_start,
-    custom_end,
-    selected_accounts: list[str],
-    selected_types: list[str],
-) -> None:
-    """Movimenti con la categoria toccata e gli stessi filtri della Home."""
-    from src.pages.movements import MOVEMENTS_FILTERS
-
-    values: dict = {
-        "movements_period_mode": period,
-        "movements_category": category,
-        "movements_accounts": list(selected_accounts),
-        "movements_types": list(selected_types),
-    }
-    if period == "Mese specifico" and selected_month:
-        values["movements_month"] = selected_month
-    elif period == PERIOD_CUSTOM and custom_start and custom_end:
-        values.update(_date_parts("movements_from", custom_start))
-        values.update(_date_parts("movements_to", custom_end))
-
-    filter_state.request(MOVEMENTS_FILTERS, values)
-    # Una ricerca scritta prima mostrerebbe altro: si parte dalla categoria.
-    st.session_state["movements_search"] = ""
-    switch_to("movements")
-
-
 def _render_movement_popups_if_any() -> None:
     """Modifica di una spesa speciale aperta dalla Home (e i suoi avvisi)."""
     keys = ("open_movement_id", "movements_undo", "movements_toast", "keyword_suggest")
@@ -832,7 +792,7 @@ def _render_movement_popups_if_any() -> None:
 
 
 def show_dashboard() -> None:
-    st.title("Dashboard")
+    page_title("Dashboard")
     _render_movement_popups_if_any()
 
     df = load_movements()
@@ -893,7 +853,7 @@ def show_dashboard() -> None:
     spark_count = int(data["spark_months"])
     render_hero_card(
         title="Liquidità",
-        main_value=signed_euro(saldo),
+        main_value=euro(saldo),  # un saldo, non una variazione: niente "+"
         main_color=LIQUIDITY_COLOR if saldo >= 0 else EXPENSE_COLOR,
         subtitle=deltas["saldo"][0],
         subtitle_color=deltas["saldo"][1],
@@ -909,31 +869,29 @@ def show_dashboard() -> None:
     if data["comparison_caption"]:
         st.caption(f"Confronto: {data['comparison_caption']}")
 
+    # Entrate, Uscite e Investimenti si toccano: Movimenti con quel tipo.
     k1, k2, k3, k4 = st.columns(4)
-    with k1:
-        render_kpi_card(
-            "Entrate",
-            euro(metrics["entrate"]),
-            value_color=INCOME_COLOR,
-            subtitle=deltas["entrate"][0],
-            subtitle_color=deltas["entrate"][1],
-        )
-    with k2:
-        render_kpi_card(
-            "Uscite",
-            euro(metrics["uscite"]),
-            value_color=EXPENSE_COLOR,
-            subtitle=deltas["uscite"][0],
-            subtitle_color=deltas["uscite"][1],
-        )
-    with k3:
-        render_kpi_card(
-            "Investimenti",
-            euro(metrics["investimenti"]),
-            value_color=INVESTMENT_COLOR,
-            subtitle=deltas["investimenti"][0],
-            subtitle_color=deltas["investimenti"][1],
-        )
+    clicked_kpis = []
+    for column, (title, key, color) in zip(
+        (k1, k2, k3),
+        (
+            ("Entrate", "entrate", INCOME_COLOR),
+            ("Uscite", "uscite", EXPENSE_COLOR),
+            ("Investimenti", "investimenti", INVESTMENT_COLOR),
+        ),
+    ):
+        with column:
+            clicked_kpis.append(
+                render_kpi_card(
+                    title,
+                    euro(metrics[key]),
+                    value_color=color,
+                    subtitle=deltas[key][0],
+                    subtitle_color=deltas[key][1],
+                    click=title,
+                    key=f"ft_kpi_link_{key}",
+                )
+            )
     with k4:
         render_kpi_card(
             "Bilancio",
@@ -993,15 +951,19 @@ def show_dashboard() -> None:
         chart_key="ft_donut_income",
     )
     clicked_category = clicked_expense or clicked_income
-    if clicked_category:
-        _open_category_in_movements(
-            clicked_category,
+    clicked_type = next((t for t in clicked_kpis if t), None)
+    if clicked_category or clicked_type:
+        from src.pages.movements import open_movements
+
+        open_movements(
             period=period,
             selected_month=selected_month,
-            custom_start=custom_start,
-            custom_end=custom_end,
-            selected_accounts=selected_accounts,
-            selected_types=selected_types,
+            start=custom_start,
+            end=custom_end,
+            accounts=selected_accounts,
+            # Card: solo quel tipo. Categoria: gli stessi tipi della Home.
+            types=[clicked_type] if clicked_type else selected_types,
+            category=clicked_category,
         )
 
     _render_monthly_chart(data["monthly"])

@@ -11,6 +11,8 @@ from src.utils.version import get_app_version
 
 
 NAVIGATION_OPEN_KEY = "navigation_open"
+# Modalità privacy: importi sfocati (vale per la sessione, non viene salvata).
+PRIVACY_KEY = "ft_privacy"
 
 _PAGES: dict[str, Any] = {}
 
@@ -49,6 +51,41 @@ def close_navigation() -> None:
 
 def is_navigation_open() -> bool:
     return bool(st.session_state.get(NAVIGATION_OPEN_KEY, True))
+
+
+def is_privacy_on() -> bool:
+    return bool(st.session_state.get(PRIVACY_KEY, False))
+
+
+def _toggle_privacy() -> None:
+    st.session_state[PRIVACY_KEY] = not is_privacy_on()
+
+
+def render_privacy_toggle(*, with_label: bool) -> None:
+    """Occhio che nasconde/mostra gli importi (sfocati con --ft-private)."""
+    on = is_privacy_on()
+    text = "Mostra importi" if on else "Nascondi importi"
+    st.button(
+        text if with_label else "",
+        key="ft_privacy_toggle",
+        icon=":material/visibility:" if on else ":material/visibility_off:",
+        on_click=_toggle_privacy,
+        help=None if with_label else text,
+        type="tertiary",
+        width="stretch" if with_label else "content",
+    )
+
+
+def page_title(text: str) -> None:
+    """Titolo della pagina; sul telefono con l'occhio della privacy accanto."""
+    if not IS_ANDROID:
+        st.title(text)
+        return
+    with st.container(
+        key="ft_title_row", horizontal=True, vertical_alignment="center"
+    ):
+        st.title(text)
+        render_privacy_toggle(with_label=False)
 
 
 def _square_logo(logo_path: Path) -> Path:
@@ -115,6 +152,9 @@ def render_navigation(
 
     for item in items:
         st.page_link(item.page, label=item.label, icon=item.icon)
+
+    st.divider()
+    render_privacy_toggle(with_label=True)
 
 
 MOBILE_TAB_LABELS = {
@@ -187,7 +227,6 @@ def render_mobile_shell(
                 background: rgba(var(--ft-accent-rgb), 0.14) !important;
                 border-color: transparent !important;
             }}
-            {tab} [data-testid="stIconEmoji"] {{ filter: none; opacity: 1; }}
             {tab} [data-testid="stIconMaterial"] {{
                 color: var(--ft-accent-strong) !important;
             }}
@@ -207,9 +246,11 @@ def render_app_shell(
     logo_path: Path,
     app_version: str | None = None,
 ) -> None:
+    from src.components.back_to_top import mount_back_to_top
     from src.components.page_transition import mount_page_transition
 
     mount_page_transition()
+    mount_back_to_top()
     if IS_ANDROID:
         render_mobile_shell(
             navigation,
@@ -252,6 +293,7 @@ def render_app_shell(
             type="primary",
             on_click=open_navigation,
         )
+        render_privacy_toggle(with_label=False)
 
     with content_column:
         navigation.run()

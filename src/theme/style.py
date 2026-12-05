@@ -6,6 +6,7 @@ import os
 
 import streamlit as st
 
+from src.components.navigation import PRIVACY_KEY
 from src.services.settings_service import get_accent, get_theme_mode
 from src.theme.mobile import MOBILE_CSS
 from src.theme.refresh import DESKTOP_REFRESH_CSS, MOBILE_REFRESH_CSS, REFRESH_CSS
@@ -171,6 +172,8 @@ def apply_theme(
     _sync_streamlit_native_theme(theme_id)
 
     root_css = _root_vars_css(theme_id, accent_id)
+    if st.session_state.get(PRIVACY_KEY):
+        root_css += "\n:root { --ft-private: blur(9px); }\n"
 
     if IS_ANDROID and STATIC_CSS_PRELOADED:
         # Android: il foglio di stile fisso è già caricato una volta sola

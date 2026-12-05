@@ -47,6 +47,8 @@ _CSS = r"""
   font-size: 12.5px; line-height: 1.35; opacity: 0;
   transform: translateY(4px); transition: opacity 120ms ease, transform 120ms ease;
 }
+.ftc .tip strong, .ftc .center-v, .ftc text.axis, .ftc .cal .amt { filter: var(--ft-private, none); }
+.ftc .tip em { display: block; margin-top: 8px; font-style: normal; font-size: 11.5px; font-weight: 650; color: var(--ft-accent, #60a5fa); }
 .ftc .tip.on { opacity: 1; transform: translateY(0); }
 .ftc .tip b { display: block; font-size: 12px; color: var(--ft-muted, #94a3b8); font-weight: 700; margin-bottom: 6px; letter-spacing: .02em; }
 .ftc .tip div { display: flex; justify-content: space-between; gap: 14px; align-items: center; margin-top: 3px; }
@@ -63,13 +65,13 @@ _CSS = r"""
 .ftc.has-active .bar { opacity: .45; }
 .ftc.has-active .bar.on { opacity: 1; }
 .ftc .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
-/* Il calendario del report sta a tutta larghezza: celle quadrate, non oltre 620px. */
-.ftc .cal, .ftc .cal-scale { max-width: 620px; margin-left: auto; margin-right: auto; }
+/* Il calendario occupa tutta la card: celle rettangolari su PC (quadrate
+   sarebbero altissime), quadrate sul telefono. */
 .ftc .cal .dow { font-size: 11px; font-weight: 700; color: var(--ft-subtle, #94a3b8); text-align: center; padding-bottom: 2px; }
 .ftc .cal .day {
-  position: relative; aspect-ratio: 1 / 1; border-radius: 9px;
+  position: relative; aspect-ratio: 16 / 9; border-radius: 9px;
   background: var(--ft-raised, rgba(148,163,184,.08));
-  display: flex; align-items: flex-start; justify-content: flex-start;
+  display: flex; flex-direction: column; justify-content: space-between;
   padding: 5px 6px; box-sizing: border-box; cursor: pointer;
   font-size: 11px; font-weight: 700; color: var(--ft-muted, #94a3b8);
   transition: transform 120ms ease, box-shadow 120ms ease;
@@ -78,11 +80,14 @@ _CSS = r"""
 .ftc .cal .day.today { box-shadow: 0 0 0 2px var(--ft-accent, #60a5fa) inset; }
 .ftc .cal .day.on { transform: scale(1.06); box-shadow: 0 0 0 2px var(--ft-text, #fff) inset; }
 .ftc .cal .day.hot { color: #fff; }
+.ftc .cal .day .amt { align-self: flex-end; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ft-text, #fff); }
+.ftc .cal .day.hot .amt { color: #fff; }
 .ftc .cal-scale { display: flex; align-items: center; gap: 6px; justify-content: flex-end; margin-top: 10px; font-size: 11px; font-weight: 650; color: var(--ft-subtle, #94a3b8); }
 .ftc .cal-scale i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
 @media (max-width: 520px) {
   .ftc .cal { gap: 4px; }
-  .ftc .cal .day { border-radius: 7px; padding: 3px 4px; font-size: 10px; }
+  .ftc .cal .day { aspect-ratio: 1 / 1; border-radius: 7px; padding: 3px 4px; font-size: 10px; }
+  .ftc .cal .day .amt { display: none; }
 }
 """
 
@@ -350,7 +355,7 @@ function drawXY(root, data) {
 }
 
 /* ---------------------------------------------------------------- calendario */
-function drawCalendar(root, data) {
+function drawCalendar(root, data, component) {
   const days = data.days || [];
   const maxV = Math.max(1, ...days.map((d) => d.value || 0));
   const rgb = data.rgb || "251, 113, 133";
@@ -371,6 +376,9 @@ function drawCalendar(root, data) {
     const c = document.createElement("div");
     c.className = "day" + (d.today ? " today" : "");
     c.textContent = d.day;
+    if (d.value > 0) {
+      const amt = document.createElement("span"); amt.className = "amt"; amt.textContent = eur(d.value); c.appendChild(amt);
+    }
     const t = (d.value || 0) / maxV;
     if (d.value > 0) {
       const alpha = 0.14 + 0.86 * Math.sqrt(t);
@@ -381,7 +389,7 @@ function drawCalendar(root, data) {
       cells.forEach((x) => x.classList.remove("on"));
       c.classList.add("on");
       const items = (d.top || []).map((x) => `<div><span>${esc(x[0])}</span><strong>${eur(x[1])}</strong></div>`).join("");
-      tip.innerHTML = `<b>${esc(d.label)}</b><div><span>Uscite</span><strong>${eur(d.value || 0)}</strong></div>${d.count ? `<div><span>Movimenti</span><strong>${d.count}</strong></div>` : ""}${items}`;
+      tip.innerHTML = `<b>${esc(d.label)}</b><div><span>Uscite</span><strong>${eur(d.value || 0)}</strong></div>${d.count ? `<div><span>Movimenti</span><strong>${d.count}</strong></div>` : ""}${items}${d.count ? `<em>${touch ? "Tocca di nuovo" : "Clicca"} per vedere i movimenti</em>` : ""}`;
       tip.classList.add("on");
       const rr = root.getBoundingClientRect(), cr = c.getBoundingClientRect();
       placeTip(root, tip, cr.left - rr.left + cr.width / 2, cr.top - rr.top);
@@ -389,7 +397,16 @@ function drawCalendar(root, data) {
     function hide() { c.classList.remove("on"); tip.classList.remove("on"); }
     c.addEventListener("pointerenter", () => { if (!touch) show(); });
     c.addEventListener("pointerleave", () => { if (!touch) hide(); });
-    c.addEventListener("click", (ev) => { ev.stopPropagation(); show(); clearTimeout(timer); timer = setTimeout(hide, 3200); });
+    // PC: un clic apre Movimenti su quel giorno. Telefono: il primo tocco
+    // mostra il dettaglio, il secondo sullo stesso giorno apre Movimenti.
+    c.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (d.count && d.date && component && (!touch || c.classList.contains("on"))) {
+        component.setTriggerValue("day", d.date);
+        return;
+      }
+      show(); clearTimeout(timer); timer = setTimeout(hide, 3200);
+    });
     cells.push(c);
     grid.appendChild(c);
   });
@@ -415,7 +432,7 @@ export default function (component) {
     root.innerHTML = "";
     root.classList.remove("has-active");
     const draw = DRAW[(data && data.type) || "line"];
-    if (draw) draw(root, data || {});
+    if (draw) draw(root, data || {}, component);
   };
   render();
   let lastW = root.clientWidth;
@@ -514,19 +531,24 @@ def calendar_heatmap(
     key: str,
     offset: int,
     rgb: str = "var(--ft-danger-rgb)",
-) -> None:
+) -> str | None:
     """
     Calendario di un mese colorato in base a quanto si è speso ogni giorno.
 
-    days: [{day, label, value, count, top: [(nome, importo)], today}]
+    days: [{day, date, label, value, count, top: [(nome, importo)], today}]
     offset: giorni vuoti prima del primo (0 = lunedì).
+    Restituisce la data (AAAA-MM-GG) del giorno aperto, altrimenti None.
     """
-    _mount(
-        {
+    result = _chart(
+        data={
             "type": "calendar",
             "days": days,
             "offset": int(offset),
             "rgb": rgb,
         },
-        key,
+        key=key,
+        height="content",
+        on_day_change=lambda: None,
     )
+    value = getattr(result, "day", None)
+    return str(value) if value else None
