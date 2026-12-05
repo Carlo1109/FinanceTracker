@@ -72,3 +72,4 @@ android/webbuild/smoke-screenshots/
 android/keystore/
 *.jks
 *.keystore
+Claude outputs/
