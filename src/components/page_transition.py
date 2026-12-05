@@ -7,12 +7,17 @@ mescolate, e la scheda in basso diventa "attiva" solo alla fine.
 
 Questo piccolo script (st.components.v2, nessun iframe, nessun dato verso
 Python) appena si tocca un link di pagina:
-- evidenzia subito la scheda toccata;
+- evidenzia subito la scheda toccata, e tiene accesa quella della pagina
+  aperta anche nei cambi da codice e col tasto indietro;
 - mette la classe ``ft-page-leaving`` su <html>: il CSS dissolve in fretta
   la pagina vecchia, mentre quella nuova compare con la sua dissolvenza;
 - toglie la classe quando la pagina vecchia è sparita del tutto
   (o dopo qualche secondo, per sicurezza).
 Funziona anche per i cambi di pagina da codice (st.switch_page).
+
+Qui c'è anche il riscontro al tocco (classe ``ft-pressed``, stile in
+refresh.py e nei componenti): è lo script caricato una volta sola per tutta
+l'app.
 """
 
 from __future__ import annotations
@@ -35,29 +40,39 @@ export default function (component) {
   let startedAt = 0;
   let sawStale = false;
 
-  // Scheda toccata evidenziata con una regola CSS sul suo indirizzo:
-  // Streamlit ridisegna i link subito dopo il tocco, una classe sparirebbe.
-  const pendingStyle = document.createElement("style");
-  pendingStyle.id = "ft-tab-pending-style";
-  document.head.appendChild(pendingStyle);
+  // Scheda accesa della barra in basso: decisa solo qui, dall'indirizzo
+  // della pagina (prima la decideva anche Python, e se la sua risposta
+  // arrivava tardi restava accesa la scheda di prima). Regola CSS e non
+  // classe: Streamlit ridisegna i link e una classe sparirebbe.
+  const tabStyle = document.createElement("style");
+  tabStyle.id = "ft-tab-active-style";
+  document.head.appendChild(tabStyle);
+  let litHref = null;
 
   function markTab(href) {
+    if (href === litHref) return;
+    litHref = href;
     const target = `.st-key-ft_mobile_tabbar [data-testid="stPageLink"] a[href="${CSS.escape(href)}"]`;
-    pendingStyle.textContent = `
+    tabStyle.textContent = `
       ${target} { background: rgba(var(--ft-accent-rgb), 0.14) !important; border-color: transparent !important; }
-      ${target} [data-testid="stIconEmoji"] { filter: none !important; opacity: 1 !important; }
       ${target} [data-testid="stIconMaterial"] { color: var(--ft-accent-strong) !important; }
       ${target} [data-testid="stMarkdownContainer"] p { color: var(--ft-accent-strong) !important; }
-      html.ft-page-leaving .st-key-ft_mobile_tabbar [data-testid="stPageLink"] a:not([href="${CSS.escape(href)}"]) { background: transparent !important; border-color: transparent !important; }
-      html.ft-page-leaving .st-key-ft_mobile_tabbar [data-testid="stPageLink"] a:not([href="${CSS.escape(href)}"]) [data-testid="stIconEmoji"] { filter: saturate(0.75) !important; opacity: 0.8 !important; }
-      html.ft-page-leaving .st-key-ft_mobile_tabbar [data-testid="stPageLink"] a:not([href="${CSS.escape(href)}"]) [data-testid="stIconMaterial"] { color: var(--ft-muted) !important; }
-      html.ft-page-leaving .st-key-ft_mobile_tabbar [data-testid="stPageLink"] a:not([href="${CSS.escape(href)}"]) [data-testid="stMarkdownContainer"] p { color: var(--ft-muted) !important; }
     `;
+  }
+
+  // La scheda il cui link porta alla pagina aperta adesso.
+  function syncTab() {
+    const links = document.querySelectorAll('.st-key-ft_mobile_tabbar [data-testid="stPageLink"] a[href]');
+    for (const link of links) {
+      // Home ha href vuoto: per il browser varrebbe «la pagina attuale».
+      let path;
+      try { path = new URL(link.getAttribute("href") || "./", document.baseURI).pathname; } catch (error) { continue; }
+      if (path === location.pathname) { markTab(link.getAttribute("href")); return; }
+    }
   }
 
   function stop() {
     root.classList.remove("ft-page-leaving");
-    pendingStyle.textContent = "";
     clearTimeout(timer);
   }
 
@@ -68,6 +83,25 @@ export default function (component) {
     clearTimeout(timer);
     timer = setTimeout(stop, SAFETY_MS);
   }
+
+  // Riscontro al tocco: l'elemento premuto prende «ft-pressed» per un attimo
+  // (si vede anche con un tocco veloce). Dentro i componenti con stile proprio
+  // (lista movimenti, calendario) lo si trova con composedPath.
+  const PRESSABLE = '[data-testid="stPageLink"] a, .ft-kpi.is-clickable, .ft-cat-row.is-clickable, .ft-special-row.is-clickable, .ml-row, .ftc .cal .day:not(.empty)';
+  let pressed = null;
+  let pressTimer = null;
+  const release = () => { if (pressed) pressed.classList.remove("ft-pressed"); pressed = null; };
+  document.addEventListener("pointerdown", (event) => {
+    const target = event.composedPath().find((node) => node.matches && node.matches(PRESSABLE));
+    if (!target) return;
+    release();
+    clearTimeout(pressTimer);
+    pressed = target;
+    target.classList.add("ft-pressed");
+    pressTimer = setTimeout(release, 320);
+  }, { capture: true, passive: true });
+  // Era l'inizio di uno scorrimento, non un tocco: niente effetto.
+  document.addEventListener("pointercancel", release, { capture: true, passive: true });
 
   // Tocco su un link di pagina (menu del PC, barra in basso del telefono).
   document.addEventListener("click", (event) => {
@@ -85,6 +119,7 @@ export default function (component) {
   const onUrlChange = () => {
     if (location.pathname === lastPath) return;
     lastPath = location.pathname;
+    syncTab();
     if (!root.classList.contains("ft-page-leaving")) start();
   };
   ["pushState", "replaceState"].forEach((name) => {
@@ -100,6 +135,8 @@ export default function (component) {
   // Fine: la pagina vecchia (elementi "stale") non c'è più.
   let scheduled = false;
   new MutationObserver(() => {
+    // Barra in basso appena disegnata (apertura dell'app): accendi la scheda.
+    if (litHref === null) syncTab();
     if (scheduled || !root.classList.contains("ft-page-leaving")) return;
     scheduled = true;
     requestAnimationFrame(() => {

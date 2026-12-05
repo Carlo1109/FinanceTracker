@@ -76,7 +76,7 @@ _CSS = r"""
   .ml-row:hover { background: var(--ft-raised, rgba(148,163,184,.07)); }
   .ml-row:hover .ml-chev { opacity: .8; }
 }
-.ml-row:active { background: rgba(var(--ft-accent-rgb, 96,165,250), .10); }
+.ml-row:active, .ml-row.ft-pressed { background: rgba(var(--ft-accent-rgb, 96,165,250), .10); }
 .ml-ico {
   position: relative; flex: 0 0 40px; width: 40px; height: 40px; border-radius: 13px;
   display: flex; align-items: center; justify-content: center; font-size: 19px;

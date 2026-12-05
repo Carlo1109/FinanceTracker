@@ -13,6 +13,9 @@ from src.utils.version import get_app_version
 NAVIGATION_OPEN_KEY = "navigation_open"
 # Modalità privacy: importi sfocati (vale per la sessione, non viene salvata).
 PRIVACY_KEY = "ft_privacy"
+# Cresce ogni volta che si arriva su una pagina (apertura o cambio pagina).
+PAGE_ENTRY_KEY = "ft_page_entry"
+_CURRENT_PAGE_KEY = "ft_current_page"
 
 _PAGES: dict[str, Any] = {}
 
@@ -61,31 +64,26 @@ def _toggle_privacy() -> None:
     st.session_state[PRIVACY_KEY] = not is_privacy_on()
 
 
-def render_privacy_toggle(*, with_label: bool) -> None:
+def render_privacy_toggle() -> None:
     """Occhio che nasconde/mostra gli importi (sfocati con --ft-private)."""
     on = is_privacy_on()
-    text = "Mostra importi" if on else "Nascondi importi"
     st.button(
-        text if with_label else "",
+        "",
         key="ft_privacy_toggle",
         icon=":material/visibility:" if on else ":material/visibility_off:",
         on_click=_toggle_privacy,
-        help=None if with_label else text,
+        help="Mostra importi" if on else "Nascondi importi",
         type="tertiary",
-        width="stretch" if with_label else "content",
     )
 
 
 def page_title(text: str) -> None:
-    """Titolo della pagina; sul telefono con l'occhio della privacy accanto."""
-    if not IS_ANDROID:
-        st.title(text)
-        return
+    """Titolo della pagina con accanto l'occhio della privacy."""
     with st.container(
         key="ft_title_row", horizontal=True, vertical_alignment="center"
     ):
         st.title(text)
-        render_privacy_toggle(with_label=False)
+        render_privacy_toggle()
 
 
 def _square_logo(logo_path: Path) -> Path:
@@ -153,9 +151,6 @@ def render_navigation(
     for item in items:
         st.page_link(item.page, label=item.label, icon=item.icon)
 
-    st.divider()
-    render_privacy_toggle(with_label=True)
-
 
 MOBILE_TAB_LABELS = {
     "Dashboard": "Home",
@@ -202,39 +197,16 @@ def render_mobile_shell(
     # Barra in basso PRIMA della pagina (è fissa in fondo, l'ordine non si
     # vede): così resta sempre al suo posto e non viene ricreata a ogni
     # cambio pagina, come succedeva quando veniva dopo il contenuto.
-    current_path = getattr(navigation, "url_path", None)
-
-    current_index = None
+    # La scheda accesa la decide page_transition.py dall'indirizzo.
     with st.container(key="ft_mobile_tabbar", horizontal=True):
         for index, item in enumerate(items):
-            if getattr(item.page, "url_path", None) == current_path:
-                current_index = index
-            # Chiave fissa: cambiando pagina la barra non viene ricreata
-            # (prima la chiave cambiava con lo stato e le schede sparivano
-            # per un attimo). La scheda attiva la colora lo stile qui sotto.
+            # Chiave fissa: cambiando pagina la barra non viene ricreata.
             with st.container(key=f"ft_mtab_{index}"):
                 st.page_link(
                     item.page,
                     label=MOBILE_TAB_LABELS.get(item.label, item.label),
                     icon=item.icon,
                 )
-
-    if current_index is not None:
-        tab = f".st-key-ft_mtab_{current_index}"
-        st.html(
-            f"""<style class="ft-tab-on">
-            {tab} [data-testid="stPageLink"] a {{
-                background: rgba(var(--ft-accent-rgb), 0.14) !important;
-                border-color: transparent !important;
-            }}
-            {tab} [data-testid="stIconMaterial"] {{
-                color: var(--ft-accent-strong) !important;
-            }}
-            {tab} [data-testid="stMarkdownContainer"] p {{
-                color: var(--ft-accent-strong) !important;
-            }}
-            </style>"""
-        )
 
     navigation.run()
 
@@ -251,6 +223,10 @@ def render_app_shell(
 
     mount_page_transition()
     mount_back_to_top()
+    current = getattr(navigation, "url_path", None)
+    if st.session_state.get(_CURRENT_PAGE_KEY, object()) != current:
+        st.session_state[_CURRENT_PAGE_KEY] = current
+        st.session_state[PAGE_ENTRY_KEY] = st.session_state.get(PAGE_ENTRY_KEY, 0) + 1
     if IS_ANDROID:
         render_mobile_shell(
             navigation,
@@ -293,7 +269,6 @@ def render_app_shell(
             type="primary",
             on_click=open_navigation,
         )
-        render_privacy_toggle(with_label=False)
 
     with content_column:
         navigation.run()

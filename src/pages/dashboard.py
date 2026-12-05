@@ -26,7 +26,8 @@ from src.components import filter_state
 from src.components.charts import donut_chart, xy_chart
 from src.components.clickable_html import clickable_html
 from src.components.date_input import themed_date_input
-from src.components.navigation import page_title, switch_to
+from src.components.count_up import count_up
+from src.components.navigation import PAGE_ENTRY_KEY, page_title, switch_to
 from src.database.db import database_version
 from src.services.analytics import (
     MOVEMENT_TYPE_FILTERS,
@@ -851,6 +852,10 @@ def show_dashboard() -> None:
         context_parts.append(f"Al {pd.Timestamp(liquidity_date).strftime('%d/%m/%Y')}")
     context_parts.append(accounts_chip_label(selected_accounts, accounts))
     spark_count = int(data["spark_months"])
+    # La Liquidità «conta» da 0 quando si arriva sulla Home, non a ogni filtro.
+    entry = st.session_state.get(PAGE_ENTRY_KEY, 0)
+    counting = st.session_state.get("ft_counted_entry") != entry
+    st.session_state["ft_counted_entry"] = entry
     render_hero_card(
         title="Liquidità",
         main_value=euro(saldo),  # un saldo, non una variazione: niente "+"
@@ -865,7 +870,9 @@ def show_dashboard() -> None:
             else None
         ),
         spark_include_zero=False,
+        counting=counting,
     )
+    count_up(".ft-hero-value", nonce=entry)
     if data["comparison_caption"]:
         st.caption(f"Confronto: {data['comparison_caption']}")
 
@@ -913,12 +920,14 @@ def show_dashboard() -> None:
             "Spesa principale",
             f"{get_category_icon(top_category)} {top_category}",
             euro(top_amount),
+            extra_class="is-expense",
         )
     with s2:
         render_info_card(
             "Fonte principale",
             f"{get_category_icon(top_income_name)} {top_income_name}",
             euro(top_income_amount),
+            extra_class="is-income",
         )
     with s3:
         render_info_card(

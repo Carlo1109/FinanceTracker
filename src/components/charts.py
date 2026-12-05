@@ -48,6 +48,8 @@ _CSS = r"""
   transform: translateY(4px); transition: opacity 120ms ease, transform 120ms ease;
 }
 .ftc .tip strong, .ftc .center-v, .ftc text.axis, .ftc .cal .amt { filter: var(--ft-private, none); }
+.ftc .tip.go { pointer-events: auto; cursor: pointer; }
+.ftc .tip.go:active { transform: scale(0.97); }
 .ftc .tip em { display: block; margin-top: 8px; font-style: normal; font-size: 11.5px; font-weight: 650; color: var(--ft-accent, #60a5fa); }
 .ftc .tip.on { opacity: 1; transform: translateY(0); }
 .ftc .tip b { display: block; font-size: 12px; color: var(--ft-muted, #94a3b8); font-weight: 700; margin-bottom: 6px; letter-spacing: .02em; }
@@ -77,6 +79,7 @@ _CSS = r"""
   transition: transform 120ms ease, box-shadow 120ms ease;
 }
 .ftc .cal .day.empty { background: transparent; cursor: default; }
+.ftc .cal .day.ft-pressed { transform: scale(0.94); }
 .ftc .cal .day.today { box-shadow: 0 0 0 2px var(--ft-accent, #60a5fa) inset; }
 .ftc .cal .day.on { transform: scale(1.06); box-shadow: 0 0 0 2px var(--ft-text, #fff) inset; }
 .ftc .cal .day.hot { color: #fff; }
@@ -389,23 +392,26 @@ function drawCalendar(root, data, component) {
       cells.forEach((x) => x.classList.remove("on"));
       c.classList.add("on");
       const items = (d.top || []).map((x) => `<div><span>${esc(x[0])}</span><strong>${eur(x[1])}</strong></div>`).join("");
-      tip.innerHTML = `<b>${esc(d.label)}</b><div><span>Uscite</span><strong>${eur(d.value || 0)}</strong></div>${d.count ? `<div><span>Movimenti</span><strong>${d.count}</strong></div>` : ""}${items}${d.count ? `<em>${touch ? "Tocca di nuovo" : "Clicca"} per vedere i movimenti</em>` : ""}`;
+      tip.innerHTML = `<b>${esc(d.label)}</b><div><span>Uscite</span><strong>${eur(d.value || 0)}</strong></div>${d.count ? `<div><span>Movimenti</span><strong>${d.count}</strong></div>` : ""}${items}${d.count ? `<em>${touch ? "Tocca qui" : "Clicca"} per vedere i movimenti ›</em>` : ""}`;
       tip.classList.add("on");
+      // Telefono: il riquadro stesso si tocca per aprire Movimenti.
+      tip.dataset.date = d.count && d.date ? d.date : "";
+      tip.classList.toggle("go", touch && !!tip.dataset.date);
       const rr = root.getBoundingClientRect(), cr = c.getBoundingClientRect();
       placeTip(root, tip, cr.left - rr.left + cr.width / 2, cr.top - rr.top);
     }
-    function hide() { c.classList.remove("on"); tip.classList.remove("on"); }
+    function hide() { c.classList.remove("on"); tip.classList.remove("on", "go"); }
     c.addEventListener("pointerenter", () => { if (!touch) show(); });
     c.addEventListener("pointerleave", () => { if (!touch) hide(); });
-    // PC: un clic apre Movimenti su quel giorno. Telefono: il primo tocco
-    // mostra il dettaglio, il secondo sullo stesso giorno apre Movimenti.
+    // PC: un clic apre Movimenti su quel giorno. Telefono: il tocco mostra
+    // il dettaglio, e toccando il dettaglio si apre Movimenti.
     c.addEventListener("click", (ev) => {
       ev.stopPropagation();
-      if (d.count && d.date && component && (!touch || c.classList.contains("on"))) {
+      if (!touch && d.count && d.date && component) {
         component.setTriggerValue("day", d.date);
         return;
       }
-      show(); clearTimeout(timer); timer = setTimeout(hide, 3200);
+      show(); clearTimeout(timer); timer = setTimeout(hide, d.count ? 6000 : 3200);
     });
     cells.push(c);
     grid.appendChild(c);
@@ -415,6 +421,10 @@ function drawCalendar(root, data, component) {
   scale.className = "cal-scale";
   scale.innerHTML = "meno " + [0.14, 0.4, 0.7, 1].map((a) => `<i style="background:${tint(a)}"></i>`).join("") + " più";
   root.appendChild(scale);
+  tip.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (tip.classList.contains("go") && component) component.setTriggerValue("day", tip.dataset.date);
+  });
   root.appendChild(tip);
 }
 

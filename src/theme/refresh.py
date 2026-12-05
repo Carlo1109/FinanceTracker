@@ -15,7 +15,48 @@ volta sola dalla pagina di avvio (ft.css).
 """
 
 REFRESH_CSS = r"""
-/* Pulsante «Torna su»: compare dopo aver scorso la pagina. */
+/* Titolo della pagina con l'occhio della privacy accanto. */
+.st-key-ft_title_row {
+    gap: 10px !important;
+    flex-wrap: nowrap !important;
+}
+
+.st-key-ft_privacy_toggle button {
+    width: 34px;
+    height: 34px;
+    min-height: 34px !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    border: none !important;
+    background: var(--ft-raised) !important;
+    color: var(--ft-muted) !important;
+}
+
+.st-key-ft_privacy_toggle [data-testid="stIconMaterial"] {
+    font-size: 18px !important;
+    color: var(--ft-muted) !important;
+}
+
+.st-key-ft_privacy_toggle button:hover [data-testid="stIconMaterial"] {
+    color: var(--ft-text) !important;
+}
+
+/* Liquidità che «conta»: nascosta finché non parte il conteggio. Per
+   sicurezza compare comunque dopo 1,2 s (se lo script non partisse).
+   visibility e non opacity: le dissolvenze degli elementi nuovi animano
+   l'opacità e la riaccendevano subito; !important perché sul telefono
+   le animazioni delle card sono spente (mobile.py). */
+.ft-hero-value.is-counting {
+    visibility: hidden;
+    animation: ft-count-reveal 0s linear 1.2s forwards !important;
+}
+
+@keyframes ft-count-reveal {
+    to { visibility: visible; }
+}
+
+/* Pulsante «Torna su» e numeri che contano: componenti senza nulla da disegnare. */
+.st-key-ft_count_up,
 .st-key-ft_back_to_top {
     display: none !important;
 }
@@ -53,42 +94,31 @@ REFRESH_CSS = r"""
     color: var(--ft-accent-strong);
 }
 
-/* Report: frecce ‹ › accanto al mese, alte come il menu a tendina. */
-.st-key-ft_report_period {
-    flex-wrap: nowrap !important;
-    gap: 6px !important;
-}
-
-.st-key-ft_report_period > [class*="st-key-report_month"]:not([class*="_prev"]):not([class*="_next"]),
-.st-key-ft_report_period > [class*="st-key-report_year"]:not([class*="_prev"]):not([class*="_next"]) {
-    flex: 1 1 auto !important;
-    min-width: 0;
-}
-
-.st-key-ft_report_period .stButton > button {
-    width: 40px;
-    height: 40px;
-    min-height: 40px !important;
-    padding: 0 !important;
-    border-radius: 12px !important;
-}
-
-.st-key-ft_report_period .stButton > button:disabled {
-    opacity: 0.35;
-}
-
-/* Gesto di scorrimento (telefono): il componente non disegna nulla. */
-.st-key-ft_report_swipe {
-    display: none !important;
-}
-
 /* Card della Home che si toccano (aprono Movimenti). */
 .ft-kpi.is-clickable {
     cursor: pointer;
 }
 
+/* Riscontro al tocco su card, righe, voci del menu e barra in basso
+   (classe messa per un attimo da page_transition.py). */
+.ft-kpi.is-clickable,
+[data-testid="stPageLink"] a {
+    transition: transform 120ms ease, background 120ms ease;
+}
+
+.ft-kpi.is-clickable.ft-pressed,
 .ft-kpi.is-clickable.is-pressed {
-    transform: scale(0.98);
+    transform: scale(0.97);
+}
+
+[data-testid="stPageLink"] a.ft-pressed {
+    transform: scale(0.95) !important;
+    background: rgba(var(--ft-accent-rgb), 0.14) !important;
+}
+
+.ft-cat-row.is-clickable.ft-pressed,
+.ft-special-row.is-clickable.ft-pressed {
+    background: rgba(var(--ft-accent-rgb), 0.10);
 }
 
 /* Freccia «›» in alto a destra, come le righe che si toccano. */
@@ -475,6 +505,15 @@ div[class*="st-key-ft_report_card"] {
     letter-spacing: -0.03em;
     font-size: clamp(20px, 1.7vw, 27px) !important;
     color: var(--ft-accent-strong) !important;
+}
+
+/* Spesa principale in rosso, fonte principale in verde (come uscite ed entrate). */
+.ft-info-card.is-expense .ft-info-card-amount {
+    color: var(--ft-danger) !important;
+}
+
+.ft-info-card.is-income .ft-info-card-amount {
+    color: var(--ft-income) !important;
 }
 
 .ft-info-card-sub {
@@ -1453,40 +1492,14 @@ div[class*="st-key-ft_page_transition"] {
 
 # Solo PC (sul telefono le KPI hanno altezze fisse in MOBILE_REFRESH_CSS).
 DESKTOP_REFRESH_CSS = r"""
-/* Occhio della modalità privacy: come una voce del menu. */
-.st-key-ft_privacy_toggle button {
-    width: 100%;
-    min-height: 42px;
-    justify-content: flex-start !important;
-    gap: 10px;
-    padding: 0 14px !important;
-    border: 1px solid transparent !important;
-    border-radius: 12px !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    color: var(--ft-nav-text) !important;
-}
-
-.st-key-ft_privacy_toggle button:hover {
-    background: rgba(var(--ft-accent-rgb), 0.08) !important;
-    color: var(--ft-text) !important;
-}
-
-.st-key-ft_privacy_toggle button > div {
+/* PC: l'occhio della privacy subito accanto al titolo (non in fondo alla riga). */
+.st-key-ft_title_row {
     justify-content: flex-start !important;
 }
 
-.st-key-ft_privacy_toggle button :is(p, [data-testid="stIconMaterial"]) {
-    color: var(--ft-nav-text) !important;
-}
-
-.st-key-ft_privacy_toggle button:hover :is(p, [data-testid="stIconMaterial"]) {
-    color: var(--ft-text) !important;
-}
-
-.st-key-ft_privacy_toggle button p {
-    font-size: 14px !important;
-    font-weight: 650 !important;
+.st-key-ft_title_row > div:first-child {
+    flex: 0 1 auto !important;
+    width: auto !important;
 }
 
 /* Riga dei KPI: tutte le card alte come la più alta (nel report Risparmio e
@@ -1522,28 +1535,6 @@ MOBILE_REFRESH_CSS = r"""
 .ft-to-top {
     right: 16px;
     bottom: calc(96px + env(safe-area-inset-bottom));
-}
-
-/* Titolo della pagina con l'occhio della privacy accanto. */
-.st-key-ft_title_row {
-    gap: 10px !important;
-    flex-wrap: nowrap !important;
-}
-
-.st-key-ft_privacy_toggle button {
-    width: 34px;
-    height: 34px;
-    min-height: 34px !important;
-    padding: 0 !important;
-    border-radius: 10px !important;
-    border: none !important;
-    background: var(--ft-raised) !important;
-    color: var(--ft-muted) !important;
-}
-
-.st-key-ft_privacy_toggle [data-testid="stIconMaterial"] {
-    font-size: 18px !important;
-    color: var(--ft-muted) !important;
 }
 
 /* Filtri: «Applica filtri» prende il resto della riga (più facile da toccare). */
@@ -1631,8 +1622,11 @@ h1 {
 }
 
 /* Report: Risparmio e Tasso hanno una riga in più (investito / liquidità):
-   altezza libera, ma uguale per le due card della riga. */
-.ft-kpi-card.ft-kpi.has-extra.has-extra {
+   altezza libera, ma uguale per le due card della riga. Il secondo selettore
+   vince sulla regola qui sopra quando il Tasso non ha il confronto (es. «—»):
+   prima restava alto 116px accanto al Risparmio. */
+.ft-kpi-card.ft-kpi.has-extra.has-extra,
+[data-testid="stHorizontalBlock"]:has(.ft-delta) .ft-kpi-card.ft-kpi.has-extra {
     height: auto !important;
     min-height: 196px !important;
     max-height: none !important;
@@ -1753,31 +1747,41 @@ div[class*="st-key-ft_report_card"] {
     padding: 2px 6px;
 }
 
-/* ---- Barra in basso: 6 voci ---- */
+/* ---- Barra in basso: fluttuante, a pillola, solo icone (come Instagram) ---- */
 
 .st-key-ft_mobile_tabbar {
+    left: 14px !important;
+    right: 14px !important;
+    bottom: calc(12px + env(safe-area-inset-bottom)) !important;
     gap: 0 !important;
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom)) !important;
+    padding: 6px !important;
+    border: 1px solid var(--ft-border) !important;
+    border-radius: 999px !important;
     background: var(--ft-panel-solid) !important;
-    box-shadow: 0 -12px 30px -8px rgba(0, 0, 0, 0.28) !important;
+    box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.5) !important;
 }
 
 .st-key-ft_mobile_tabbar [data-testid="stPageLink"] a {
-    min-height: 54px !important;
-    padding: 6px 0 !important;
-    border-radius: 14px !important;
+    min-height: 50px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
 }
 
-.st-key-ft_mobile_tabbar [data-testid="stMarkdownContainer"] p {
-    font-size: 10.5px !important;
+/* Etichette nascoste alla vista (restano per chi usa il lettore di schermo). */
+.st-key-ft_mobile_tabbar [data-testid="stMarkdownContainer"] {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    white-space: nowrap !important;
 }
 
-/* Icone Material nella barra in basso. */
 .st-key-ft_mobile_tabbar [data-testid="stIconMaterial"] {
-    font-size: 26px !important;
+    font-size: 27px !important;
     line-height: 1 !important;
     margin: 0 !important;
-    color: var(--ft-muted) !important;
+    color: var(--ft-nav-text) !important;
 }
 
 /* Menu a tendina: l'elenco non deve mai essere più alto del riquadro che lo

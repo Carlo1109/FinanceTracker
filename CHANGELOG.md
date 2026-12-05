@@ -2,29 +2,39 @@
 
 ## v2.2.0
 
-Importi nascosti con un tocco, più collegamenti verso Movimenti, mese del Report che si cambia con le frecce (o col dito) e grafica rifinita.
+Importi nascosti con un tocco, più collegamenti verso Movimenti, barra in basso fluttuante e grafica rifinita.
 
 ### Funzionalità
 
-- **Nascondi importi**: col pulsante a forma di occhio (nel menu su PC, accanto al titolo di Home, Movimenti e Report sul telefono) tutti gli importi si sfocano: card, liste, Movimenti, tabelle e grafici del Report. Si tocca di nuovo per vederli. Vale finché l'app resta aperta
+- **Nascondi importi**: col pulsante a forma di occhio accanto al titolo di Home, Movimenti e Report (PC e telefono) tutti gli importi si sfocano: card, liste, Movimenti, tabelle e grafici del Report. Si tocca di nuovo per vederli. Vale finché l'app resta aperta
 - Home: toccando le card **Entrate**, **Uscite** o **Investimenti** si apre Movimenti con quel tipo, lo stesso periodo e gli stessi conti (come già per le categorie). Le card hanno la freccia «›»
-- Report: un **giorno del calendario** apre Movimenti con le uscite di quel giorno (stessi conti del Report). Su PC con un clic; sul telefono il primo tocco mostra il dettaglio, il secondo apre Movimenti
-- Report: frecce **‹ ›** accanto al mese (o all'anno) per passare al periodo prima o dopo; sul telefono anche **scorrendo col dito** a destra o a sinistra sulla pagina
+- Report: un **giorno del calendario** apre Movimenti con le uscite di quel giorno (stessi conti del Report). Su PC con un clic sul giorno; sul telefono il tocco mostra il dettaglio, e toccando il dettaglio si apre Movimenti
 
 ### Interfaccia
 
+- Android: **barra in basso fluttuante**, a pillola e con le sole icone (come Instagram); la scheda attiva ha lo sfondo a pillola
+- Home: la **Liquidità conta** da 0 al suo valore in mezzo secondo quando apri l'app o torni sulla Home (non quando applichi un filtro)
+- **Riscontro al tocco** uguale per card, righe dei movimenti e delle categorie, giorni del calendario, voci del menu e barra in basso: un breve rimpicciolimento con un velo di colore, visibile anche con un tocco veloce
 - Pulsante **Torna su** (freccia in basso a destra, sul telefono sopra la barra): compare quando hai scorso la pagina e riporta in cima
 - Filtri (Home e Movimenti): **Applica filtri** resta spento finché non cambi qualcosa e si accende quando ci sono modifiche da applicare (al posto della scritta «Modifiche non applicate»); **Reset** diventa **Azzera**, un pulsante leggero con ↺ che si attenua quando non c'è nessun filtro da togliere. Sul telefono «Applica filtri» occupa il resto della riga
+- Home: importo della **Spesa principale in rosso** e della **Fonte principale in verde** (prima entrambi blu)
 - Icone del menu e della barra in basso disegnate a linea, col colore del tema, al posto delle emoji (prima cambiavano aspetto da telefono a telefono)
 - Liquidità senza il «+» davanti (Home e Movimenti): è un saldo, non una variazione (il segno resta su Bilancio e Risparmio)
 - Report: su PC il calendario delle uscite occupa tutta la card, con celle rettangolari e l'importo del giorno dentro la cella; sul telefono resta com'era
 
+### Correzioni
+
+- Android: a volte, cambiando pagina (es. toccando Home), nella barra in basso restava accesa la scheda di prima. Ora la scheda accesa segue sempre la pagina aperta, anche nei cambi da codice e col tasto indietro
+- Android, Report: con degli investimenti nel mese ma senza tasso di risparmio («—») la card **Tasso risparmio** restava più bassa di **Risparmio**; ora sono sempre alte uguali
+
 ### Build
 
-- Nuovi `src/components/swipe.py` (gesto col dito sul Report, telefono) e `src/components/back_to_top.py` («Torna su»)
+- Nuovi `src/components/back_to_top.py` («Torna su») e `src/components/count_up.py` (Liquidità che conta)
+- `src/components/page_transition.py`: decide da solo la scheda accesa della barra in basso in base all'indirizzo (tolto lo stile scritto da `render_mobile_shell`) e mette la classe `ft-pressed` per il riscontro al tocco
+- `page_title` in `src/components/navigation.py`: titolo della pagina con l'occhio della privacy; `PAGE_ENTRY_KEY` cresce a ogni arrivo su una pagina
 - `open_movements` in `src/pages/movements.py`: un'unica funzione apre Movimenti con dei filtri, usata da categorie e card della Home e dal calendario del Report (prima la Home aveva la sua)
 - Il calendario del Report restituisce il giorno toccato (`calendar_heatmap`); i giorni del report hanno anche la data (`date`)
-- `render_kpi_card` può rendere la card cliccabile (`click`, `key`)
+- `render_kpi_card` può rendere la card cliccabile (`click`, `key`); `render_hero_card` ha `counting`
 - Modalità privacy: variabile CSS `--ft-private`, inviata con le variabili del tema; arriva anche dentro i componenti con stile proprio (lista movimenti, grafici)
 
 ## v2.1.0

@@ -141,11 +141,13 @@ def render_hero_card(
     spark_caption: str | None = None,
     spark_include_zero: bool = True,
     stats: list[tuple[str, str, str]] | None = None,
+    counting: bool = False,
 ) -> None:
     """
     Card principale: valore grande, variazione, contesto e mini andamento.
 
     stats: piccole cifre sotto il valore [(etichetta, valore, colore)].
+    counting: il valore parte nascosto e lo mostra il conteggio (count_up.py).
     """
     context_html = (
         f'<div class="ft-hero-context">{html.escape(context)}</div>'
@@ -178,7 +180,7 @@ def render_hero_card(
         <div class="ft-hero">
           <div class="ft-hero-main">
             <div class="ft-kicker">{html.escape(title)}</div>
-            <div class="ft-hero-value {_amount_size_class(main_value)}"
+            <div class="ft-hero-value {_amount_size_class(main_value)}{' is-counting' if counting else ''}"
                  style="color:{main_color}">{html.escape(main_value)}</div>
             <div class="ft-hero-row">
               {_delta_chip(subtitle, subtitle_color)}

@@ -544,30 +544,6 @@ def _render_year(report: Report) -> None:
     _render_bottom(report)
 
 
-def _step_period(key: str, options: list, step: int) -> None:
-    """step -1 = periodo prima, +1 = dopo (options va dal più recente)."""
-    current = st.session_state.get(key)
-    index = options.index(current) if current in options else 0
-    target = index - step
-    if 0 <= target < len(options):
-        st.session_state[key] = options[target]
-
-
-def _period_arrow(key: str, options: list, step: int) -> None:
-    current = st.session_state.get(key)
-    index = options.index(current) if current in options else 0
-    unit = "Il mese" if key == "report_month" else "L'anno"
-    st.button(
-        "",
-        key=f"{key}_{'prev' if step < 0 else 'next'}",
-        icon=":material/chevron_left:" if step < 0 else ":material/chevron_right:",
-        help=f"{unit} {'prima' if step < 0 else 'dopo'}",
-        on_click=_step_period,
-        args=(key, options, step),
-        disabled=not (0 <= index - step < len(options)),
-    )
-
-
 def show_reports() -> None:
     page_title("Report")
     df = load_movements()
@@ -603,18 +579,6 @@ def show_reports() -> None:
     if st.session_state.get("report_year") not in years:
         st.session_state["report_year"] = years[0]
 
-    kind_now = st.session_state["report_kind"]
-    period_key, options = (
-        ("report_month", months) if kind_now == "Mese" else ("report_year", years)
-    )
-    if IS_ANDROID:
-        # Sul telefono anche col dito: verso sinistra il periodo dopo.
-        from src.components.swipe import swipe_direction
-
-        direction = swipe_direction(key="ft_report_swipe")
-        if direction:
-            _step_period(period_key, options, 1 if direction == "next" else -1)
-
     with st.container(key="ft_filter_bar"):
         if IS_ANDROID:
             c1 = c2 = c3 = st.container()
@@ -628,26 +592,15 @@ def show_reports() -> None:
                 selection_mode="single",
             ) or "Mese"
         with c2:
-            with st.container(
-                key="ft_report_period",
-                horizontal=True,
-                vertical_alignment="bottom",
-                gap="small",
-            ):
-                _period_arrow(period_key, options, -1)
-                if kind == "Mese":
-                    value = st.selectbox(
-                        "Mese",
-                        months,
-                        key="report_month",
-                        format_func=lambda m: month_name(pd.Period(m, freq="M")),
-                        width="stretch",
-                    )
-                else:
-                    value = str(
-                        st.selectbox("Anno", years, key="report_year", width="stretch")
-                    )
-                _period_arrow(period_key, options, 1)
+            if kind == "Mese":
+                value = st.selectbox(
+                    "Mese",
+                    months,
+                    key="report_month",
+                    format_func=lambda m: month_name(pd.Period(m, freq="M")),
+                )
+            else:
+                value = str(st.selectbox("Anno", years, key="report_year"))
         with c3:
             selected_accounts = st.pills(
                 "Conti",

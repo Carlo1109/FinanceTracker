@@ -141,8 +141,7 @@ button, [data-testid="stPageLink"] a, [role="tab"], label {
     white-space: nowrap;
 }
 
-/* Scheda attiva: la colora lo <style class="ft-tab-on"> scritto da
-   render_mobile_shell (navigation.py). */
+/* Scheda attiva: la colora page_transition.py in base all'indirizzo. */
 
 .st-key-ft_mobile_tabbar [data-testid="stPageLink"] a:active {
     transform: scale(0.92);
