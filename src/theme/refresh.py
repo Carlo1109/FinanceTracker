@@ -63,7 +63,7 @@ REFRESH_CSS = r"""
 
 .ft-to-top {
     position: fixed;
-    right: 22px;
+    right: calc(22px + var(--ft-scrollbar-w, 0px));
     bottom: 24px;
     z-index: 999990;
     width: 44px;
@@ -1533,7 +1533,7 @@ DESKTOP_REFRESH_CSS = r"""
 MOBILE_REFRESH_CSS = r"""
 /* «Torna su» sopra la barra in basso. */
 .ft-to-top {
-    right: 16px;
+    right: calc(16px + var(--ft-scrollbar-w, 0px));
     bottom: calc(96px + env(safe-area-inset-bottom));
 }
 
@@ -1751,7 +1751,8 @@ div[class*="st-key-ft_report_card"] {
 
 .st-key-ft_mobile_tabbar {
     left: 14px !important;
-    right: 14px !important;
+    /* Allineata alle card anche con la barra di scorrimento (page_transition.py). */
+    right: calc(14px + var(--ft-scrollbar-w, 0px)) !important;
     bottom: calc(12px + env(safe-area-inset-bottom)) !important;
     gap: 0 !important;
     padding: 6px !important;

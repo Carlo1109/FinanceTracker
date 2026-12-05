@@ -103,6 +103,24 @@ export default function (component) {
   // Era l'inizio di uno scorrimento, non un tocco: niente effetto.
   document.addEventListener("pointercancel", release, { capture: true, passive: true });
 
+  // Barra di scorrimento della pagina: su alcuni telefoni occupa qualche
+  // pixel a destra e le card si restringono. La sua larghezza va in
+  // --ft-scrollbar-w, così barra in basso e «Torna su» restano allineate.
+  let observedMain = null;
+  const scrollbarObserver = new ResizeObserver(() => {
+    if (!observedMain) return;
+    const width = Math.max(0, observedMain.offsetWidth - observedMain.clientWidth);
+    root.style.setProperty("--ft-scrollbar-w", width + "px");
+  });
+  function watchMain() {
+    const main = document.querySelector('[data-testid="stMain"]');
+    if (!main || main === observedMain) return;
+    if (observedMain) scrollbarObserver.unobserve(observedMain);
+    observedMain = main;
+    scrollbarObserver.observe(main);
+  }
+  watchMain();
+
   // Tocco su un link di pagina (menu del PC, barra in basso del telefono).
   document.addEventListener("click", (event) => {
     const link = event.target.closest ? event.target.closest('[data-testid="stPageLink"] a[href]') : null;
@@ -137,6 +155,7 @@ export default function (component) {
   new MutationObserver(() => {
     // Barra in basso appena disegnata (apertura dell'app): accendi la scheda.
     if (litHref === null) syncTab();
+    watchMain();
     if (scheduled || !root.classList.contains("ft-page-leaving")) return;
     scheduled = true;
     requestAnimationFrame(() => {
