@@ -20,8 +20,21 @@ export default function (component) {
   const { data } = component;
   if (!data || window.__ftCountNonce === data.nonce) return;
   window.__ftCountNonce = data.nonce;
-  const el = [...document.querySelectorAll(data.selector)].find((e) => !e.closest('[data-stale="true"]'));
-  if (!el) return;
+  const find = () => [...document.querySelectorAll(data.selector)].find(
+    (e) => e.classList.contains("is-counting") && !e.closest('[data-stale="true"]')
+  );
+  // Lo script può partire un attimo prima che la card sia nella pagina:
+  // la si aspetta (al massimo 1 s) invece di rinunciare.
+  const started = performance.now();
+  const wait = () => {
+    const el = find();
+    if (el) return run(el);
+    if (performance.now() - started < 1000) requestAnimationFrame(wait);
+  };
+  requestAnimationFrame(wait);
+}
+
+function run(el) {
   // Il valore parte nascosto (.is-counting) per non vedere prima il numero
   // finale e poi lo zero: da qui in poi lo mostra il conteggio.
   const reveal = () => el.classList.remove("is-counting");

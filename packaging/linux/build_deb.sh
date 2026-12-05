@@ -57,7 +57,7 @@ mkdir -p \
   "$DEB_ROOT/opt/$PKG_NAME" \
   "$DEB_ROOT/usr/bin" \
   "$DEB_ROOT/usr/share/applications" \
-  "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps" \
+  "$DEB_ROOT/usr/share/icons/hicolor/scalable/apps" \
   "$DEB_ROOT/usr/share/doc/$PKG_NAME"
 
 cp -a "$DIST_APP/." "$DEB_ROOT/opt/$PKG_NAME/"
@@ -72,8 +72,9 @@ chmod 755 "$DEB_ROOT/opt/$PKG_NAME/FinanceTracker"
 cp "$SCRIPT_DIR/financetracker.desktop" \
   "$DEB_ROOT/usr/share/applications/financetracker.desktop"
 
-cp "$ROOT/assets/icons/ft_logo.png" \
-  "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps/financetracker.png"
+# Logo vettoriale: nitido a ogni misura (ft_logo.png è rettangolare, non 256x256).
+cp "$ROOT/assets/icons/ft_logo.svg" \
+  "$DEB_ROOT/usr/share/icons/hicolor/scalable/apps/financetracker.svg"
 
 cp "$ROOT/LICENSE" "$DEB_ROOT/usr/share/doc/$PKG_NAME/copyright"
 gzip -9 -c "$ROOT/CHANGELOG.md" > "$DEB_ROOT/usr/share/doc/$PKG_NAME/changelog.gz"

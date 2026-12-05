@@ -12,11 +12,11 @@ Logo nuovo, importi nascosti con un tocco, più collegamenti verso Movimenti, ba
 
 ### Interfaccia
 
-- **Logo nuovo**, più moderno e piatto: F bianca, T verde e le tre barre che salgono dentro un anello che sfuma dal blu al verde, nei colori dell'app. Niente riflessi né scritta, così resta leggibile anche piccolo (barra in alto, icona del telefono). Sostituito ovunque: icona dell'app Android, schermata di avvio, icona di Windows, barra dell'app ed export Excel
+- **Logo nuovo**, più moderno e piatto: F bianca, T verde e le tre barre che salgono dentro un anello che sfuma dal blu al verde, nei colori dell'app. Niente riflessi né scritta, così resta leggibile anche piccolo (barra in alto, icona del telefono). Sostituito ovunque: icona dell'app Android, schermata di avvio, icone di Windows, macOS e Linux, barra dell'app ed export Excel
 - Android: **barra in basso fluttuante**, a pillola e con le sole icone (come Instagram); la scheda attiva ha lo sfondo a pillola
 - Home: la **Liquidità conta** da 0 al suo valore in mezzo secondo quando apri l'app o torni sulla Home (non quando applichi un filtro)
 - **Riscontro al tocco** uguale per card, righe dei movimenti e delle categorie, giorni del calendario, voci del menu e barra in basso: un breve rimpicciolimento con un velo di colore (sulle card della Home nel colore della card), visibile anche con un tocco veloce
-- Android: i popup (es. un movimento) sono **centrati nello schermo**, con lo stesso spazio sopra e sotto, larghi come le card e alti al massimo l'80% dello schermo; se il contenuto è più lungo scorre al loro interno. Dietro, la pagina si vede **sfocata**
+- Android: i popup (es. un movimento) sono **centrati nello schermo**, con lo stesso spazio sopra e sotto, larghi come le card e alti al massimo l'80% dello schermo; se il contenuto è più lungo scorre al loro interno. Dietro, la pagina si vede **sfocata**. All'apertura il popup entra con un'animazione: sale un poco crescendo e comparendo, mentre lo sfondo si dissolve (su PC e telefono)
 - **Barre di scorrimento sottili** (3 px) in tutta l'app, come nei menu a tendina; nei popup la barra si ferma prima degli angoli arrotondati
 - Spazio della barra di scorrimento sempre riservato: cambiando pagina il contenuto non salta di lato, e la barra in basso resta allineata alle card
 - Pulsante **Torna su** (freccia in basso a destra, sul telefono sopra la barra): compare quando hai scorso la pagina e riporta in cima
@@ -28,6 +28,7 @@ Logo nuovo, importi nascosti con un tocco, più collegamenti verso Movimenti, ba
 
 ### Correzioni
 
+- macOS e Linux: l'icona dell'app veniva dal logo rettangolare (612×408) e usciva deformata (su macOS stirata in un quadrato). Ora macOS usa un quadrato da 1024 px con i margini previsti da Apple, Linux il logo vettoriale
 - Barre di scorrimento: le regole dell'app non valevano, perché Streamlit impone il suo stile (10 px) e il browser ignorava il nostro
 - Android: durante l'aggiornamento della pagina i pulsanti spenti si riaccendevano per un attimo
 - Android: a volte, cambiando pagina (es. toccando Home), nella barra in basso restava accesa la scheda di prima. Ora la scheda accesa segue sempre la pagina aperta, anche nei cambi da codice e col tasto indietro
@@ -35,7 +36,8 @@ Logo nuovo, importi nascosti con un tocco, più collegamenti verso Movimenti, ba
 
 ### Build
 
-- `assets/icons/ft_logo.svg`: il logo in formato vettoriale, da cui sono esportati `ft_logo.png`, `ft_logo_square.png`, `ft_logo.ico`, le icone Android (`mipmap-*/ic_launcher.png`) e `splash_icon.png`, con le stesse misure di prima
+- `assets/icons/ft_logo.svg`: il logo in formato vettoriale, da cui sono esportati `ft_logo.png`, `ft_logo_square.png`, `ft_logo.ico`, le icone Android (`mipmap-*/ic_launcher.png`) e `splash_icon.png`, con le stesse misure di prima, e il nuovo `ft_logo_mac.png` (1024×1024)
+- `packaging/macos/build_app.sh` crea l'`.icns` da `ft_logo_mac.png`; `packaging/linux/build_deb.sh` installa `ft_logo.svg` in `hicolor/scalable/apps`
 - Nuovi `src/components/back_to_top.py` («Torna su») e `src/components/count_up.py` (Liquidità che conta)
 - `src/components/page_transition.py`: decide da solo la scheda accesa della barra in basso in base all'indirizzo (tolto lo stile scritto da `render_mobile_shell`) e mette la classe `ft-pressed` per il riscontro al tocco
 - `page_title` in `src/components/navigation.py`: titolo della pagina con l'occhio della privacy; `PAGE_ENTRY_KEY` cresce a ogni arrivo su una pagina

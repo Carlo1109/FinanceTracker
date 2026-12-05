@@ -13,7 +13,9 @@ SPEC="$ROOT/packaging/FinanceTracker.spec"
 OUT_DIR="$ROOT/installer_output"
 APP_PATH="$ROOT/dist/FinanceTracker.app"
 ICNS_PATH="$ROOT/assets/icons/ft_logo.icns"
-PNG_PATH="$ROOT/assets/icons/ft_logo.png"
+# Quadrato 1024 px con i margini della griglia Apple (ft_logo.png è rettangolare
+# e sips -z lo deformerebbe).
+PNG_PATH="$ROOT/assets/icons/ft_logo_mac.png"
 ICONSET_DIR="$SCRIPT_DIR/ft_logo.iconset"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
