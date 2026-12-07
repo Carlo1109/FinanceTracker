@@ -318,19 +318,22 @@ def show_import_data() -> None:
     payload = st.session_state.get(IMPORT_PREVIEW_KEY) or {}
     preview = payload.get("preview") or {}
 
-    _render_preview_panel(preview)
+    # «ft_reveal_»: l'anteprima compare sotto, la pagina scorre fin qui (page_transition.py).
+    with st.container(key="ft_reveal_import_preview"):
+        _render_preview_panel(preview)
 
-    st.markdown("")
-    can_import = (
-        int(preview.get("new_count") or 0) > 0
-        or int(preview.get("update_count") or 0) > 0
-    )
-    if st.button(
-        "Conferma import",
-        width="stretch",
-        type="primary",
-        disabled=not can_import,
-    ):
+        st.markdown("")
+        can_import = (
+            int(preview.get("new_count") or 0) > 0
+            or int(preview.get("update_count") or 0) > 0
+        )
+        confirm_clicked = st.button(
+            "Conferma import",
+            width="stretch",
+            type="primary",
+            disabled=not can_import,
+        )
+    if confirm_clicked:
         with st.spinner("Importazione in corso..."):
             try:
                 uploaded_file.seek(0)

@@ -45,7 +45,14 @@ def _sync_streamlit_native_theme(theme_id: str) -> None:
           }}
           window.localStorage.setItem(key, payload);
           if (current !== desired) {{
-            window.location.reload();
+            // Android (stlite): dopo il ricaricamento riparte sempre dalla Home,
+            // quindi ci si va anche con l'indirizzo, o la barra in basso
+            // resterebbe sulla pagina di prima (es. Opzioni).
+            if ({str(IS_ANDROID).lower()}) {{
+              window.location.replace(new URL("./", document.baseURI).href);
+            }} else {{
+              window.location.reload();
+            }}
           }}
         }})();
         </script>

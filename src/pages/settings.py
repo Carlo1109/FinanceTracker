@@ -44,6 +44,7 @@ from src.services.settings_service import (
 from src.services.movement_service import (
     delete_account,
     load_movements,
+    pending_category_updates,
     recalculate_automatic_categories,
 )
 from src.theme.colors import get_category_color
@@ -404,21 +405,28 @@ def _new_category_dialog() -> None:
         </div>
         """
     )
-    new_category = st.text_input(
-        "Nome",
-        placeholder="Es. Animali, Regali, Formazione...",
-        key="settings_new_category",
-    )
-    new_category_icon = render_icon_grid(
-        "settings_new_category_icon",
-        "🛒",
-        columns_count=8,
-    )
-    st.caption(
-        f"Anteprima: {new_category_icon} "
-        f"{(new_category or '').strip() or 'Nuova categoria'}"
-    )
-    if st.button("Crea categoria", type="primary", width="stretch"):
+    with st.container(key="ft_needs_text_category"):
+        new_category = st.text_input(
+            "Nome",
+            placeholder="Es. Animali, Regali, Formazione...",
+            key="settings_new_category",
+        )
+        new_category_icon = render_icon_grid(
+            "settings_new_category_icon",
+            "🛒",
+            columns_count=8,
+        )
+        st.caption(
+            f"Anteprima: {new_category_icon} "
+            f"{(new_category or '').strip() or 'Nuova categoria'}"
+        )
+        create_clicked = st.button(
+            "Crea categoria",
+            type="primary",
+            width="stretch",
+            key="ft_text_submit_category",
+        )
+    if create_clicked:
         created = add_category(new_category, new_category_icon)
         if created:
             st.session_state["category_feedback"] = (
@@ -474,26 +482,27 @@ def _category_edit_dialog(category: str, df, categories: dict) -> None:
     )
 
     if st.session_state.get(_ICON_GRID_KEY):
-        selected_icon = render_icon_grid(
-            f"category_icon_{category}",
-            icon,
-            columns_count=8,
-        )
-        save_col, cancel_col = st.columns(2)
-        with save_col:
-            if st.button("Salva icona", type="primary", width="stretch"):
-                updated = update_category_icon(category, selected_icon)
-                st.session_state.pop(_ICON_GRID_KEY, None)
-                if updated:
-                    st.session_state["icon_feedback"] = (
-                        "success",
-                        f'Icona di "{category}" aggiornata a {selected_icon}.',
-                    )
-                st.rerun()
-        with cancel_col:
-            if st.button("Annulla", width="stretch"):
-                st.session_state.pop(_ICON_GRID_KEY, None)
-                st.rerun()
+        with st.container(key="ft_reveal_icons"):
+            selected_icon = render_icon_grid(
+                f"category_icon_{category}",
+                icon,
+                columns_count=8,
+            )
+            save_col, cancel_col = st.columns(2)
+            with save_col:
+                if st.button("Salva icona", type="primary", width="stretch"):
+                    updated = update_category_icon(category, selected_icon)
+                    st.session_state.pop(_ICON_GRID_KEY, None)
+                    if updated:
+                        st.session_state["icon_feedback"] = (
+                            "success",
+                            f'Icona di "{category}" aggiornata a {selected_icon}.',
+                        )
+                    st.rerun()
+            with cancel_col:
+                if st.button("Annulla", width="stretch"):
+                    st.session_state.pop(_ICON_GRID_KEY, None)
+                    st.rerun()
         return
 
     if st.button("Cambia icona", width="stretch", type="secondary"):
@@ -524,25 +533,42 @@ def _category_edit_dialog(category: str, df, categories: dict) -> None:
                 )
             st.rerun()
 
-    new_keyword = st.text_input(
-        "Nuova parola chiave",
-        placeholder="Es. BENNET, TIGOTÀ, AUTOGRILL...",
-        key=f"settings_add_kw_{category}",
-    )
-    if st.button("Aggiungi parola chiave", width="stretch", type="primary"):
-        added = add_keyword_to_category(category, new_keyword)
-        if added:
+    # Campo vuoto: il pulsante appare spento già mentre scrivi (CSS «ft_needs_text_»).
+    # Non disabled=: Streamlit legge il testo solo all'uscita dal campo, e il
+    # primo tocco sul pulsante appena acceso andrebbe perso.
+    keyword_key = f"settings_add_kw_{category}"
+
+    def _add_keyword() -> None:
+        # In una callback (prima di ridisegnare il campo) si può svuotarlo.
+        new_keyword = st.session_state.get(keyword_key, "")
+        if add_keyword_to_category(category, new_keyword):
             st.session_state["keyword_feedback"] = (
                 "success",
                 f'Parola chiave "{new_keyword.strip().upper()}" '
                 f'aggiunta a "{category}".',
             )
-            st.session_state[f"settings_add_kw_{category}"] = ""
+            st.session_state[keyword_key] = ""
         else:
             st.session_state["keyword_feedback"] = (
                 "warning",
                 "La parola chiave è vuota oppure è già presente.",
             )
+
+    with st.container(key="ft_needs_text_keyword"):
+        st.text_input(
+            "Nuova parola chiave",
+            placeholder="Es. BENNET, TIGOTÀ, AUTOGRILL...",
+            key=keyword_key,
+        )
+        add_keyword_clicked = st.button(
+            "Aggiungi parola chiave",
+            width="stretch",
+            type="primary",
+            key="ft_text_submit_keyword",
+            on_click=_add_keyword,
+        )
+    if add_keyword_clicked:
+        # Dal popup: ricarica tutta la pagina (messaggio e conteggio del ricalcolo).
         st.rerun()
 
     if not keywords:
@@ -578,30 +604,31 @@ def _category_edit_dialog(category: str, df, categories: dict) -> None:
         return
 
     if st.session_state.get(_DELETE_CATEGORY_KEY):
-        st.warning(
-            f"{used} movimenti saranno spostati in «Altro»."
-        )
-        yes_col, no_col = st.columns(2)
-        with yes_col:
-            if st.button("Elimina", type="primary", width="stretch"):
-                deleted, reassigned = delete_category(category)
-                _close_category_dialog()
-                if deleted:
-                    st.session_state["category_delete_feedback"] = (
-                        "success",
-                        f'Categoria "{category}" eliminata. '
-                        f"{reassigned} movimenti spostati in 'Altro'.",
-                    )
-                else:
-                    st.session_state["category_delete_feedback"] = (
-                        "error",
-                        "Non è stato possibile eliminare la categoria.",
-                    )
-                st.rerun()
-        with no_col:
-            if st.button("Annulla eliminazione", width="stretch"):
-                st.session_state.pop(_DELETE_CATEGORY_KEY, None)
-                st.rerun()
+        with st.container(key="ft_reveal_delete_cat"):
+            st.warning(
+                f"{used} movimenti saranno spostati in «Altro»."
+            )
+            yes_col, no_col = st.columns(2)
+            with yes_col:
+                if st.button("Elimina", type="primary", width="stretch"):
+                    deleted, reassigned = delete_category(category)
+                    _close_category_dialog()
+                    if deleted:
+                        st.session_state["category_delete_feedback"] = (
+                            "success",
+                            f'Categoria "{category}" eliminata. '
+                            f"{reassigned} movimenti spostati in 'Altro'.",
+                        )
+                    else:
+                        st.session_state["category_delete_feedback"] = (
+                            "error",
+                            "Non è stato possibile eliminare la categoria.",
+                        )
+                    st.rerun()
+            with no_col:
+                if st.button("Annulla eliminazione", width="stretch"):
+                    st.session_state.pop(_DELETE_CATEGORY_KEY, None)
+                    st.rerun()
     elif st.button("Elimina categoria", width="stretch"):
         st.session_state[_DELETE_CATEGORY_KEY] = True
         st.rerun()
@@ -766,14 +793,16 @@ def _render_shared_folder_settings() -> None:
                 "I backup inviati finiscono qui; Drive li porta sul telefono. "
                 "Per ogni dispositivo restano gli ultimi 10."
             )
-        path = st.text_input(
-            "Percorso della cartella" if current is None else "Cambia cartella",
-            placeholder="Es. G:\\Il mio Drive\\FinanceTracker  oppure  ~/gdrive/FinanceTracker",
-            key="shared_folder_input",
-        )
-        c1, c2 = st.columns(2)
+        with st.container(key="ft_needs_text_folder"):
+            path = st.text_input(
+                "Percorso della cartella" if current is None else "Cambia cartella",
+                placeholder="Es. G:\\Il mio Drive\\FinanceTracker  oppure  ~/gdrive/FinanceTracker",
+                key="shared_folder_input",
+            )
+            c1, c2 = st.columns(2)
         with c1:
-            if st.button("Usa questa cartella", key="shared_set", disabled=not path.strip(), width="stretch"):
+            # Percorso vuoto = «togli cartella» per set_shared_folder: qui non deve succedere.
+            if st.button("Usa questa cartella", key="ft_text_submit_folder", width="stretch") and path.strip():
                 ok, message = set_shared_folder(path)
                 if ok:
                     st.toast(message)
@@ -1234,13 +1263,21 @@ def show_settings() -> None:
                 [3.4, 1.6],
                 vertical_alignment="center",
             )
+            pending = len(pending_category_updates())
+            if pending == 0:
+                pending_text = "Tutto aggiornato."
+            elif pending == 1:
+                pending_text = "1 movimento da aggiornare."
+            else:
+                pending_text = f"{pending} movimenti da aggiornare."
             with rec_col:
                 render_html(
-                    """
+                    f"""
                     <div class="ft-settings-row">
                       <div class="ft-movement-title">Ricalcolo automatico</div>
                       <div class="ft-movement-meta">
                         Riapplica le regole alle descrizioni già importate.
+                        <strong>{pending_text}</strong>
                       </div>
                     </div>
                     """
@@ -1253,6 +1290,7 @@ def show_settings() -> None:
                     # colora il pulsante, non il testo dei primari (restava scuro).
                     type="secondary",
                     key="recalculate_categories",
+                    disabled=pending == 0,
                 ):
                     updated = recalculate_automatic_categories()
                     st.session_state["recalculate_feedback"] = (

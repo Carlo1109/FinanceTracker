@@ -126,7 +126,8 @@ export default function (component) {
     const link = event.target.closest ? event.target.closest('[data-testid="stPageLink"] a[href]') : null;
     if (!link) return;
     let url;
-    try { url = new URL(link.href, location.href); } catch (error) { return; }
+    // Home ha href vuoto: link.href varrebbe «la pagina attuale» e il tocco verrebbe ignorato.
+    try { url = new URL(link.getAttribute("href") || "./", document.baseURI); } catch (error) { return; }
     if (url.origin !== location.origin || url.pathname === location.pathname) return;
     markTab(link.getAttribute("href"));
     start();
@@ -150,12 +151,37 @@ export default function (component) {
   });
   window.addEventListener("popstate", onUrlChange);
 
+  // Blocchi che compaiono dopo un tocco (conferma di Elimina, Dividi,
+  // anteprima import…): in Python stanno in un contenitore «ft_reveal_*».
+  // Se finiscono fuori schermo, la pagina o il popup scorre quanto basta per
+  // mostrarli; se sono già visibili non si muove niente. Solo subito dopo un
+  // tocco, così riaprendo una pagina non salta da nessuna parte.
+  const REVEAL_WINDOW_MS = 10000;
+  const revealed = new WeakSet();
+  let lastTouchAt = -Infinity;
+  document.addEventListener("pointerdown", () => { lastTouchAt = performance.now(); }, { capture: true, passive: true });
+  function checkReveal() {
+    for (const el of document.querySelectorAll('[class*="st-key-ft_reveal_"]')) {
+      if (revealed.has(el)) continue;
+      revealed.add(el);
+      if (performance.now() - lastTouchAt > REVEAL_WINDOW_MS) continue;
+      // Un attimo di attesa: il blocco finisce di disegnarsi e prende la sua altezza.
+      setTimeout(() => {
+        if (!el.isConnected || el.closest('[data-stale="true"]')) return;
+        // Più alto di mezzo schermo: se ne mostra l'inizio, non la fine.
+        const tall = el.getBoundingClientRect().height > window.innerHeight * 0.6;
+        el.scrollIntoView({ behavior: "smooth", block: tall ? "start" : "nearest" });
+      }, 120);
+    }
+  }
+
   // Fine: la pagina vecchia (elementi "stale") non c'è più.
   let scheduled = false;
   new MutationObserver(() => {
     // Barra in basso appena disegnata (apertura dell'app): accendi la scheda.
     if (litHref === null) syncTab();
     watchMain();
+    checkReveal();
     if (scheduled || !root.classList.contains("ft-page-leaving")) return;
     scheduled = true;
     requestAnimationFrame(() => {

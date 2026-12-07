@@ -9,7 +9,7 @@ import pandas as pd
 
 from src.database.db import database_version, get_connection
 from src.services.analytics import INVESTMENT_CATEGORY, is_loan_category
-from src.services.categories import categorize
+from src.services.categories import categorize, load_category_definitions
 from src.services.loans import (
     parse_loan_parent_id,
     sanitize_loan_links,
@@ -1692,37 +1692,50 @@ def delete_account(account: str) -> int:
         return int(cursor.rowcount)
 
 
-def recalculate_automatic_categories() -> int:
-    updated = 0
-    df = load_movements()
+_pending_cache: tuple[Any, list[tuple[int, str]]] | None = None
 
+
+def pending_category_updates() -> list[tuple[int, str]]:
+    """Movimenti con categoria automatica che le regole di oggi sposterebbero: (id, nuova categoria)."""
+    global _pending_cache
+    # Si ricalcola solo se cambiano i movimenti o le parole chiave (la pagina
+    # Impostazioni lo chiede a ogni giro; sul telefono costa qualche decimo).
+    rules = tuple(
+        (name, tuple(data["keywords"]))
+        for name, data in load_category_definitions().items()
+    )
+    key = (database_version(), rules)
+    if _pending_cache is not None and _pending_cache[0] == key:
+        return _pending_cache[1]
+
+    df = load_movements()
     if df.empty:
+        _pending_cache = (key, [])
+        return []
+    automatic = df[df["category_source"] != "manual"]
+    text = (
+        automatic["descrizione"].fillna("").astype(str)
+        + " "
+        + automatic["descrizione_completa"].fillna("").astype(str)
+    )
+    new_categories = text.map(categorize)
+    changed = new_categories != automatic["categoria"]
+    updates = list(zip(automatic.loc[changed, "id"].astype(int), new_categories[changed]))
+    _pending_cache = (key, updates)
+    return updates
+
+
+def recalculate_automatic_categories() -> int:
+    updates = pending_category_updates()
+    if not updates:
         return 0
 
     with get_connection() as conn:
-        for _, row in df.iterrows():
-            if row.get("category_source") == "manual":
-                continue
-
-            text = (
-                f"{row.get('descrizione', '')} "
-                f"{row.get('descrizione_completa', '')}"
-            )
-
-            new_category = categorize(text)
-
-            if new_category != row.get("categoria"):
-                conn.execute(
-                    """
-                    UPDATE movements
-                    SET category = ?
-                    WHERE id = ?
-                    """,
-                    (new_category, int(row["id"])),
-                )
-                updated += 1
-
+        conn.executemany(
+            "UPDATE movements SET category = ? WHERE id = ?",
+            [(category, movement_id) for movement_id, category in updates],
+        )
         sanitize_loan_links(conn)
         conn.commit()
 
-    return updated
+    return len(updates)

@@ -219,14 +219,16 @@ body:has([data-testid="stDialog"]) .st-key-ft_mobile_tabbar {
     backdrop-filter: none !important;
 }
 
-/* Unica eccezione: dietro a un popup aperto la pagina si vede sfocata (una
-   sola sfocatura a tutto schermo, solo finché il popup resta aperto). */
+/* Eccezioni: la barra in basso (vetro smerigliato, in refresh.py) e qui
+   dietro a un popup aperto la pagina si vede sfocata (una sola sfocatura a
+   tutto schermo, solo finché il popup resta aperto). */
 [data-testid="stDialog"] {
     -webkit-backdrop-filter: blur(8px) !important;
     backdrop-filter: blur(8px) !important;
     /* Velo più leggero del solito: la pagina sfocata deve vedersi. */
     background: var(--ft-dialog-overlay-soft) !important;
 }
+
 
 /* Un solo velo: lo strato interno (PC, Streamlit 1.58) resta trasparente. */
 [data-testid="stDialog"] > div:has(> div[role="dialog"]) {
@@ -903,7 +905,7 @@ input, textarea, select, [data-testid="stSelectbox"] input {
         max-width: 100% !important;
     }
 
-    /* Pulsante di chiusura: resta in vista e si tocca facilmente (44 px). */
+    /* Pulsante di chiusura: resta in vista e si tocca facilmente (38 px). */
     /* Resta in alto a destra del foglio anche scorrendo (sticky), mai fuori dal bordo. */
     [data-testid="stDialog"] section[role="dialog"] > button:first-child {
         position: sticky !important;
@@ -912,21 +914,22 @@ input, textarea, select, [data-testid="stSelectbox"] input {
         left: auto !important;
         align-self: flex-end !important;
         flex: 0 0 auto !important;
-        margin: 12px 12px -56px auto !important;
+        margin: 14px 14px -52px auto !important;
         z-index: 5 !important;
-        width: 44px !important;
-        height: 44px !important;
+        width: 38px !important;
+        height: 38px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
         border-radius: 999px !important;
-        background: color-mix(in srgb, var(--ft-panel) 92%, transparent) !important;
+        background: var(--ft-raised) !important;
         border: 1px solid var(--ft-border) !important;
+        color: var(--ft-muted) !important;
     }
 
     [data-testid="stDialog"] section[role="dialog"] > button:first-child svg {
-        width: 18px !important;
-        height: 18px !important;
+        width: 12px !important;
+        height: 12px !important;
     }
 
     /* File di soli pulsanti (Conferma/Annulla, griglia icone): restano affiancati.

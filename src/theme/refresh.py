@@ -917,15 +917,17 @@ div[class*="st-key-catlist_"] [data-testid="stBidiComponentRegular"] {
     color: var(--ft-muted);
 }
 
+/* Passi tutti della stessa larghezza (in fila su PC, uno sotto l'altro sul
+   telefono): bordi e testi allineati invece di pillole di misure diverse. */
 .ft-empty-steps {
     margin-top: 22px;
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 10px;
 }
 
 .ft-empty-steps > div {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 10px;
     padding: 10px 14px;
@@ -969,9 +971,43 @@ div[class*="st-key-catlist_"] [data-testid="stBidiComponentRegular"] {
 [data-testid="stPills"] button[kind*="Active"],
 [data-testid="stPills"] button[aria-pressed="true"],
 [data-testid="stButtonGroup"] button[kind*="Active"],
-[data-testid="stButtonGroup"] button[aria-pressed="true"] {
+[data-testid="stButtonGroup"] button[aria-pressed="true"],
+[data-testid="stButtonGroup"] button[aria-checked="true"] {
     background: rgba(var(--ft-accent-rgb), 0.16) !important;
     border-color: rgba(var(--ft-accent-rgb), 0.55) !important;
+    color: var(--ft-text) !important;
+}
+
+/* Scelta singola (Mese/Anno): pillole staccate come i conti, non un blocco
+   unico. Sul telefono (Streamlit più nuovo) il selezionato è aria-checked
+   e prendeva il colore di Streamlit invece del tono dell'app. */
+[data-testid="stButtonGroup"] [role="radiogroup"] {
+    column-gap: 4px !important;
+}
+
+[data-testid="stButtonGroup"] [role="radiogroup"] > button {
+    border-left-width: 1px !important;
+    border-left-style: solid !important;
+    margin-left: 0 !important;
+    border-radius: 999px !important;
+}
+
+[data-testid="stButtonGroup"] [role="radiogroup"] > button:not([kind*="Active"]):not([aria-checked="true"]) {
+    border-color: var(--ft-border) !important;
+}
+
+/* Schede (Riepilogo/Spese speciali, Impostazioni) sul telefono: la riga sotto
+   la scheda scelta è un elemento a parte nello Streamlit più nuovo. */
+[data-testid="stTab"] .react-aria-SelectionIndicator {
+    background: var(--ft-accent) !important;
+}
+
+[data-testid="stTab"] p {
+    color: var(--ft-muted) !important;
+    font-weight: 700 !important;
+}
+
+[data-testid="stTab"][aria-selected="true"] p {
     color: var(--ft-text) !important;
 }
 
@@ -1522,6 +1558,75 @@ div[class*="st-key-ft_page_transition"] {
 [data-testid="stDialog"] [role="dialog"]::-webkit-scrollbar-track {
     margin: 22px 0;
 }
+
+/* Pulsanti non disponibili: spenti in modo evidente, su tutta l'app.
+   Anche quelli che aspettano un testo («ft_needs_text_»: il campo è vuoto),
+   decisi dal CSS mentre si scrive, senza aspettare Python. */
+.stButton > button:disabled,
+[data-testid="stFormSubmitButton"] > button:disabled,
+[data-testid="stDownloadButton"] button:disabled,
+div[class*="st-key-ft_needs_text_"]:has(input:placeholder-shown) div[class*="st-key-ft_text_submit_"] button,
+[role="dialog"]:not(:has([data-testid="stTextInput"] input:focus, [data-testid="stTextArea"] textarea:focus)) .st-key-ft_save_box:has(.ft-save-idle) button:not(:focus):not(:active) {
+    opacity: 0.4 !important;
+    filter: grayscale(0.7);
+    box-shadow: none !important;
+    transform: none !important;
+    pointer-events: none;
+}
+
+/* X di chiusura dei popup: piccolo cerchio morbido, uguale su PC e telefono. */
+[role="dialog"] button[aria-label="Close"] {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--ft-border) !important;
+    background: var(--ft-raised) !important;
+    color: var(--ft-muted) !important;
+    box-shadow: none !important;
+    transition: background 140ms ease, color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+[role="dialog"] button[aria-label="Close"] svg {
+    width: 11px !important;
+    height: 11px !important;
+}
+
+[role="dialog"] button[aria-label="Close"] svg path {
+    stroke-width: 1.8;
+}
+
+[role="dialog"] button[aria-label="Close"]:hover,
+[role="dialog"] button[aria-label="Close"]:focus-visible {
+    background: rgba(var(--ft-accent-rgb), 0.14) !important;
+    border-color: rgba(var(--ft-accent-rgb), 0.45) !important;
+    color: var(--ft-text) !important;
+}
+
+[role="dialog"] button[aria-label="Close"]:active {
+    transform: scale(0.92);
+}
+
+/* Blocchi che compaiono dopo un tocco (page_transition.py): un po' d'aria
+   quando la pagina scorre per mostrarli. */
+div[class*="st-key-ft_reveal_"] {
+    scroll-margin: 16px;
+}
+
+.st-key-ft_save_box [data-testid="stElementContainer"]:has(.ft-save-idle) {
+    display: none;
+}
+
+/* «In uso» di tema e colori è la scelta attuale, non un pulsante spento. */
+div[class*="st-key-appearance_"] .stButton > button:disabled {
+    opacity: 1 !important;
+    filter: none;
+}
 """
 
 
@@ -1797,6 +1902,18 @@ div[class*="st-key-ft_report_card"] {
     box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.5) !important;
 }
 
+/* Vetro smerigliato: ciò che scorre sotto si intravede sfocato. È piccola,
+   quindi costa poco (le altre sfocature sul telefono sono spente, mobile.py).
+   Senza supporto alla sfocatura resta la barra piena qui sopra. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .st-key-ft_mobile_tabbar {
+        background: color-mix(in srgb, var(--ft-panel-solid) 72%, transparent) !important;
+        -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+        backdrop-filter: blur(18px) saturate(160%) !important;
+    }
+}
+
+
 .st-key-ft_mobile_tabbar [data-testid="stPageLink"] a {
     min-height: 50px !important;
     padding: 0 !important;
@@ -1838,5 +1955,10 @@ div[class*="st-key-ft_report_card"] {
 div[data-testid="stExpander"] summary {
     padding-top: 12px !important;
     padding-bottom: 12px !important;
+}
+
+/* Barra in basso fluttuante: un blocco portato in vista non deve finirci sotto. */
+[data-testid="stMain"] div[class*="st-key-ft_reveal_"] {
+    scroll-margin-bottom: 110px;
 }
 """

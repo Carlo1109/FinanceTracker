@@ -1,5 +1,35 @@
 # Changelog
 
+## v2.2.1
+
+Pulsanti che si accendono solo quando servono, la pagina che scorre da sola fino a ciò che compare, tono dell'app su schede e selezioni, barra in basso sfocata e diverse correzioni.
+
+### Interfaccia
+
+- **Pulsanti spenti ben riconoscibili** in tutta l'app: quando un pulsante non si può usare è più trasparente, senza colore e non risponde al tocco (prima, con lo stile dell'app, sembrava quasi attivo). Fanno eccezione «In uso» di tema e colori, che indicano la scelta attuale
+- Popup di un movimento: **Salva modifiche** si accende solo quando cambi qualcosa (data, descrizione, categoria, note, spesa speciale o mesi); mentre scrivi nella descrizione o nelle note è già acceso, così un tocco basta
+- Impostazioni › Categorie: **Ricalcolo automatico** mostra quanti movimenti verrebbero aggiornati (o «Tutto aggiornato») e **Aggiorna** si accende solo se ce ne sono
+- **Aggiungi parola chiave**, **Crea categoria** e **Usa questa cartella** (backup condiviso) restano spenti finché il campo è vuoto e si accendono già mentre scrivi
+- **La pagina scorre da sola** fino a ciò che compare dopo un tocco, se finisce fuori schermo: conferma di Elimina e sezione Dividi nel popup di un movimento, conferma di Elimina categoria e griglia di Cambia icona nel popup di una categoria, anteprima dell'import. Se è già visibile non si muove niente
+- Report: **Mese/Anno** selezionati nel tono dell'app, come i conti, e staccati come le pillole dei conti (prima un blocco unico)
+- **Linea sotto la scheda scelta** nel tono dell'app (Riepilogo/Spese speciali del Report, schede delle Impostazioni); le schede non scelte in grigio
+- **X dei popup** ridisegnata: piccolo cerchio morbido con la X sottile, uguale su PC e telefono; al passaggio del mouse prende il tono dell'app
+- Android: **barra in basso sfocata**, come vetro smerigliato: ciò che le scorre sotto si intravede sfocato
+- Home vuota (primo avvio): i tre passi hanno tutti la stessa larghezza, con bordi e testi allineati
+
+### Correzioni
+
+- Android: dopo il cambio tema l'app ripartiva dalla Home ma la barra in basso restava su **Opzioni**, e toccando Home non cambiava. Ora riparte dalla Home con la scheda giusta
+- Toccando **Home** nella barra in basso la scheda non si accendeva subito
+- Impostazioni: dopo **Aggiungi parola chiave** compariva un errore (la parola veniva comunque aggiunta) e il campo non si svuotava
+- Android: Mese/Anno e la linea delle schede prendevano il blu di Streamlit invece del colore scelto nell'app
+
+### Build
+
+- `pending_category_updates` in `src/services/movement_service.py`: i movimenti che il ricalcolo sposterebbe (in memoria finché non cambiano movimenti o parole chiave); `recalculate_automatic_categories` la usa
+- Contenitori `ft_reveal_*`: `page_transition.py` li porta in vista quando compaiono subito dopo un tocco
+- Contenitori `ft_needs_text_*` / pulsanti `ft_text_submit_*`: pulsante spento dal CSS finché il campo è vuoto (senza `disabled=`, che con Streamlit farebbe perdere il primo tocco)
+
 ## v2.2.0
 
 Logo nuovo, importi nascosti con un tocco, più collegamenti verso Movimenti, barra in basso fluttuante, popup centrati e grafica rifinita.

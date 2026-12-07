@@ -1024,48 +1024,70 @@ def _render_movement_details(
     edited_amount = abs(float(amount))
     edited_account = str(row.get("account") or "Altro")
 
+    changed = (
+        movement_date != current_date
+        or str(new_description or "") != str(title)
+        or new_category != category
+        or str(new_notes or "") != str(row.get("notes") or "")
+        or (
+            is_expense_type
+            and (
+                marked_special != bool(is_special)
+                or (marked_special and spread_months != int(special_months or 0))
+            )
+        )
+    )
+
     save_col, delete_col = st.columns(2)
     with save_col:
-        saved = st.button(
-            "Salva modifiche",
-            type="primary",
-            key=f"save_movement_{movement_id}",
-            width="stretch",
-        )
+        # Niente da salvare: pulsante spento (CSS, segno «ft-save-idle»). Non
+        # disabled=: mentre scrivi nella descrizione Streamlit non lo sa ancora,
+        # quindi il CSS lo riaccende finché un campo di testo è attivo.
+        with st.container(key="ft_save_box"):
+            saved = st.button(
+                "Salva modifiche",
+                type="primary",
+                key=f"save_movement_{movement_id}",
+                width="stretch",
+            )
+            if not changed:
+                render_html('<span class="ft-save-idle" hidden></span>')
     with delete_col:
         confirm_key = f"confirm_delete_{movement_id}"
         if st.session_state.get(confirm_key):
-            practice_ids = loan_practice_ids(movement_id)
-            if len(practice_ids) > 1:
-                st.warning(
-                    f"Eliminare la pratica e i suoi "
-                    f"{len(practice_ids)} movimenti?"
-                )
-            else:
-                st.warning("Eliminare questo movimento?")
-            yes_col, no_col = st.columns(2)
-            with yes_col:
-                if st.button("Sì", key=f"delete_yes_{movement_id}", width="stretch"):
-                    snapshots = snapshot_movements(practice_ids)
-                    delete_movements(practice_ids)
-                    _close_movement_dialog()
-                    if len(practice_ids) > 1:
-                        _queue_undo(
-                            restore=snapshots,
-                            label="Pratica eliminata",
-                        )
-                        _queue_toast("Pratica eliminata")
-                    else:
-                        _queue_undo(
-                            restore=snapshots,
-                            label="Movimento eliminato",
-                        )
-                        _queue_toast("Movimento eliminato")
-                    st.rerun()
-            with no_col:
-                if st.button("No", key=f"delete_no_{movement_id}", width="stretch"):
-                    st.session_state[confirm_key] = False
-                    st.rerun()
+            # «ft_reveal_»: compare sotto, la pagina scorre fin qui (page_transition.py).
+            with st.container(key=f"ft_reveal_delete_{movement_id}"):
+                practice_ids = loan_practice_ids(movement_id)
+                if len(practice_ids) > 1:
+                    st.warning(
+                        f"Eliminare la pratica e i suoi "
+                        f"{len(practice_ids)} movimenti?"
+                    )
+                else:
+                    st.warning("Eliminare questo movimento?")
+                yes_col, no_col = st.columns(2)
+                with yes_col:
+                    if st.button("Sì", key=f"delete_yes_{movement_id}", width="stretch"):
+                        snapshots = snapshot_movements(practice_ids)
+                        delete_movements(practice_ids)
+                        _close_movement_dialog()
+                        if len(practice_ids) > 1:
+                            _queue_undo(
+                                restore=snapshots,
+                                label="Pratica eliminata",
+                            )
+                            _queue_toast("Pratica eliminata")
+                        else:
+                            _queue_undo(
+                                restore=snapshots,
+                                label="Movimento eliminato",
+                            )
+                            _queue_toast("Movimento eliminato")
+                        st.rerun()
+                with no_col:
+                    if st.button("No", key=f"delete_no_{movement_id}", width="stretch"):
+                        st.session_state[confirm_key] = False
+                        st.rerun()
         elif st.button("🗑️ Elimina", key=f"delete_{movement_id}", width="stretch"):
             st.session_state[confirm_key] = True
             st.rerun()
@@ -1107,12 +1129,13 @@ def _render_movement_details(
     can_unlink_loan = bool(linked_parent or linked_children)
 
     if st.session_state.get(split_open_key):
-        _render_split_form(
-            movement_id=movement_id,
-            category=category,
-            categories=categories,
-            amount=amount,
-        )
+        with st.container(key=f"ft_reveal_split_{movement_id}"):
+            _render_split_form(
+                movement_id=movement_id,
+                category=category,
+                categories=categories,
+                amount=amount,
+            )
         return
 
     if can_unlink_loan:
