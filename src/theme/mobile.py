@@ -219,7 +219,7 @@ body:has([data-testid="stDialog"]) .st-key-ft_mobile_tabbar {
     backdrop-filter: none !important;
 }
 
-/* Eccezioni: la barra in basso (vetro smerigliato, in refresh.py) e qui
+/* Eccezioni: barra in basso e «Torna su» (vetro smerigliato, refresh.py) e qui
    dietro a un popup aperto la pagina si vede sfocata (una sola sfocatura a
    tutto schermo, solo finché il popup resta aperto). */
 [data-testid="stDialog"] {

@@ -118,7 +118,8 @@ _CSS = r"""
 .ml.selecting .ml-chev { display: none; }
 .ml-more { display: flex; justify-content: center; margin: 6px 0 4px 0; }
 .ml-sel {
-  position: sticky; bottom: 10px; z-index: 3; margin-top: 10px;
+  /* Sopra il pulsante «Torna su» (in basso a destra), non sotto. */
+  position: sticky; bottom: 80px; z-index: 3; margin-top: 10px;
   display: none; align-items: center; justify-content: space-between; gap: 10px;
   padding: 10px 10px 10px 16px; border-radius: 18px;
   background: var(--ft-menu-bg, #111827);
@@ -137,7 +138,7 @@ _CSS = r"""
   .ml-title { font-size: 14.5px; }
   .ml-amt { font-size: 14.5px; }
   .ml-chev { display: none; }
-  .ml-sel { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+  .ml-sel { bottom: calc(152px + env(safe-area-inset-bottom, 0px)); }
 }
 """
 

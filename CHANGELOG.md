@@ -14,10 +14,10 @@ Pulsanti che si accendono solo quando servono, la pagina che scorre da sola fino
 - Report: **Mese/Anno** selezionati nel tono dell'app, come i conti, e staccati come le pillole dei conti (prima un blocco unico)
 - **Linea sotto la scheda scelta** nel tono dell'app (Riepilogo/Spese speciali del Report, schede delle Impostazioni); le schede non scelte in grigio
 - **X dei popup** ridisegnata: piccolo cerchio morbido con la X sottile, uguale su PC e telefono; al passaggio del mouse prende il tono dell'app
-- Android: **barra in basso sfocata**, come vetro smerigliato: ciò che le scorre sotto si intravede sfocato
+- Android: **barra in basso sfocata**, come vetro smerigliato: ciò che le scorre sotto si intravede sfocato. Anche il pulsante **Torna su** (PC e telefono)
+- Movimenti: la barra «x selezionati · Annulla · Unisci» sta più in alto e non finisce più sotto il pulsante Torna su
 - Home vuota (primo avvio): i tre passi hanno tutti la stessa larghezza, con bordi e testi allineati
 - Android, Impostazioni › Aspetto: l'anteprima di tema e colori ora sta nello schermo (l'etichetta del tema era tagliata a destra e gli importi andavano a capo); su telefoni stretti l'etichetta va sotto il nome
-- **Sagome di caricamento**: mentre l'app si apre o una pagina impiega più di un attimo, al posto dello schermo vuoto compaiono le sagome grigie delle card che pulsano; poi la pagina compare tutta insieme. Nei cambi pagina veloci non si vedono
 
 ### Correzioni
 

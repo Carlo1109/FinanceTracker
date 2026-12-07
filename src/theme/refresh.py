@@ -101,6 +101,16 @@ REFRESH_CSS = r"""
     color: var(--ft-accent-strong);
 }
 
+/* Vetro smerigliato come la barra in basso (sul telefono è un'eccezione
+   alle sfocature spente, mobile.py: è piccolo e costa poco). */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .ft-to-top {
+        background: color-mix(in srgb, var(--ft-panel-solid) 68%, transparent);
+        -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
+        backdrop-filter: blur(16px) saturate(160%) !important;
+    }
+}
+
 /* Card della Home che si toccano (aprono Movimenti). */
 .ft-kpi.is-clickable {
     cursor: pointer;
@@ -1486,60 +1496,6 @@ html.ft-page-leaving [data-testid="stMain"] [data-stale="true"]:not(
     transition: opacity 120ms ease-out !important;
 }
 
-/* Pagina in caricamento (page_transition.py): sagome grigie che pulsano al
-   posto dei contenuti, che intanto restano nascosti e poi compaiono insieme. */
-#ft-skeleton {
-    position: fixed;
-    z-index: 999000;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    pointer-events: none;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 160ms ease, visibility 0s linear 160ms;
-}
-
-html.ft-skeleton-on #ft-skeleton {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 160ms ease, visibility 0s;
-}
-
-html.ft-skeleton-on [data-testid="stMain"] [data-testid="stElementContainer"]:not(
-    [class*="st-key-ft_mobile_tabbar"],
-    [class*="st-key-ft_mobile_tabbar"] *,
-    [data-testid="stColumn"]:has(.ft-navigation-anchor) *,
-    :has(.ft-mtop)
-) {
-    opacity: 0 !important;
-}
-
-#ft-skeleton .sk {
-    border-radius: var(--ft-radius, 18px);
-    background: var(--ft-panel);
-    border: 1px solid var(--ft-border);
-    animation: ft-skeleton-pulse 1.3s ease-in-out infinite;
-}
-
-#ft-skeleton .sk-title { width: 42%; height: 34px; border-radius: 10px; }
-#ft-skeleton .sk-line { width: 64%; height: 12px; border-radius: 6px; margin-bottom: 8px; }
-#ft-skeleton .sk-hero { height: 168px; }
-#ft-skeleton .sk-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-#ft-skeleton .sk-card { height: 92px; }
-#ft-skeleton .sk-list { height: 220px; }
-#ft-skeleton .sk-row .sk:nth-child(2) { animation-delay: 120ms; }
-#ft-skeleton .sk-list { animation-delay: 240ms; }
-
-@keyframes ft-skeleton-pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.45; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #ft-skeleton .sk { animation: none; }
-}
-
 /* Il contenitore dello script non occupa spazio. */
 div[class*="st-key-ft_page_transition"] {
     display: none !important;
@@ -1961,7 +1917,7 @@ div[class*="st-key-ft_report_card"] {
    Senza supporto alla sfocatura resta la barra piena qui sopra. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .st-key-ft_mobile_tabbar {
-        background: color-mix(in srgb, var(--ft-panel-solid) 72%, transparent) !important;
+        background: color-mix(in srgb, var(--ft-panel-solid) 68%, transparent) !important;
         -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
         backdrop-filter: blur(18px) saturate(160%) !important;
     }
