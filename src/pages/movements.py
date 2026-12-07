@@ -96,6 +96,8 @@ _LIST_FILTER_KEY = "movements_list_filter"
 # Sul telefono meno righe per volta: si disegnano prima.
 _LIST_PAGE_SIZE = 30 if IS_ANDROID else 60
 _MERGE_IDS_KEY = "movements_merge_ids"
+# Cresce a ogni unione riuscita: la lista esce dalla modalità «Seleziona».
+_MERGE_DONE_KEY = "movements_merge_done"
 _UNDO_KEY = "movements_undo"
 # Le chiavi qui sopra dei riquadri (modifica, annulla, avviso, parola chiave)
 # sono lette anche dalla Home (dashboard._render_movement_popups_if_any).
@@ -336,6 +338,7 @@ def _merge_movements_dialog(movement_ids: list[int], categories: list[str]) -> N
                 st.error(str(error))
             else:
                 _close_merge_dialog()
+                st.session_state[_MERGE_DONE_KEY] = st.session_state.get(_MERGE_DONE_KEY, 0) + 1
                 _queue_undo(restore=snapshots, label="Movimenti uniti")
                 _queue_toast(f"Uniti {removed + 1} movimenti")
                 st.rerun()
@@ -1933,6 +1936,7 @@ def show_movements() -> None:
         more=hidden_count,
         more_step=min(page_step, hidden_count),
         can_select=len(visible_df) >= 2,
+        selection_reset=st.session_state.get(_MERGE_DONE_KEY, 0),
     )
     if list_result.open_id is not None:
         _open_movement_dialog(list_result.open_id)

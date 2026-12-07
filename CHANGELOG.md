@@ -16,6 +16,8 @@ Pulsanti che si accendono solo quando servono, la pagina che scorre da sola fino
 - **X dei popup** ridisegnata: piccolo cerchio morbido con la X sottile, uguale su PC e telefono; al passaggio del mouse prende il tono dell'app
 - Android: **barra in basso sfocata**, come vetro smerigliato: ciò che le scorre sotto si intravede sfocato
 - Home vuota (primo avvio): i tre passi hanno tutti la stessa larghezza, con bordi e testi allineati
+- Android, Impostazioni › Aspetto: l'anteprima di tema e colori ora sta nello schermo (l'etichetta del tema era tagliata a destra e gli importi andavano a capo); su telefoni stretti l'etichetta va sotto il nome
+- **Sagome di caricamento**: mentre l'app si apre o una pagina impiega più di un attimo, al posto dello schermo vuoto compaiono le sagome grigie delle card che pulsano; poi la pagina compare tutta insieme. Nei cambi pagina veloci non si vedono
 
 ### Correzioni
 
@@ -23,12 +25,14 @@ Pulsanti che si accendono solo quando servono, la pagina che scorre da sola fino
 - Toccando **Home** nella barra in basso la scheda non si accendeva subito
 - Impostazioni: dopo **Aggiungi parola chiave** compariva un errore (la parola veniva comunque aggiunta) e il campo non si svuotava
 - Android: Mese/Anno e la linea delle schede prendevano il blu di Streamlit invece del colore scelto nell'app
+- Movimenti: dopo aver selezionato dei movimenti e aperto **Unisci** senza confermare, restavano evidenziati ma non si potevano più togliere né aggiungerne altri. Ora, se chiudi il popup, la selezione resta attiva e modificabile; dopo un'unione riuscita si esce dalla selezione
 
 ### Build
 
 - `pending_category_updates` in `src/services/movement_service.py`: i movimenti che il ricalcolo sposterebbe (in memoria finché non cambiano movimenti o parole chiave); `recalculate_automatic_categories` la usa
 - Contenitori `ft_reveal_*`: `page_transition.py` li porta in vista quando compaiono subito dopo un tocco
 - Contenitori `ft_needs_text_*` / pulsanti `ft_text_submit_*`: pulsante spento dal CSS finché il campo è vuoto (senza `disabled=`, che con Streamlit farebbe perdere il primo tocco)
+- Build Android (CI): la cache delle dipendenze Gradle si salva anche dalle build dei tag e la compilazione riprova fino a 3 volte se Maven Central risponde 429 «Too Many Requests»
 
 ## v2.2.0
 

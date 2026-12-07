@@ -1486,6 +1486,60 @@ html.ft-page-leaving [data-testid="stMain"] [data-stale="true"]:not(
     transition: opacity 120ms ease-out !important;
 }
 
+/* Pagina in caricamento (page_transition.py): sagome grigie che pulsano al
+   posto dei contenuti, che intanto restano nascosti e poi compaiono insieme. */
+#ft-skeleton {
+    position: fixed;
+    z-index: 999000;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 160ms ease, visibility 0s linear 160ms;
+}
+
+html.ft-skeleton-on #ft-skeleton {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 160ms ease, visibility 0s;
+}
+
+html.ft-skeleton-on [data-testid="stMain"] [data-testid="stElementContainer"]:not(
+    [class*="st-key-ft_mobile_tabbar"],
+    [class*="st-key-ft_mobile_tabbar"] *,
+    [data-testid="stColumn"]:has(.ft-navigation-anchor) *,
+    :has(.ft-mtop)
+) {
+    opacity: 0 !important;
+}
+
+#ft-skeleton .sk {
+    border-radius: var(--ft-radius, 18px);
+    background: var(--ft-panel);
+    border: 1px solid var(--ft-border);
+    animation: ft-skeleton-pulse 1.3s ease-in-out infinite;
+}
+
+#ft-skeleton .sk-title { width: 42%; height: 34px; border-radius: 10px; }
+#ft-skeleton .sk-line { width: 64%; height: 12px; border-radius: 6px; margin-bottom: 8px; }
+#ft-skeleton .sk-hero { height: 168px; }
+#ft-skeleton .sk-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#ft-skeleton .sk-card { height: 92px; }
+#ft-skeleton .sk-list { height: 220px; }
+#ft-skeleton .sk-row .sk:nth-child(2) { animation-delay: 120ms; }
+#ft-skeleton .sk-list { animation-delay: 240ms; }
+
+@keyframes ft-skeleton-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #ft-skeleton .sk { animation: none; }
+}
+
 /* Il contenitore dello script non occupa spazio. */
 div[class*="st-key-ft_page_transition"] {
     display: none !important;
@@ -1960,5 +2014,36 @@ div[data-testid="stExpander"] summary {
 /* Barra in basso fluttuante: un blocco portato in vista non deve finirci sotto. */
 [data-testid="stMain"] div[class*="st-key-ft_reveal_"] {
     scroll-margin-bottom: 110px;
+}
+
+/* Impostazioni › Aspetto: l'anteprima stava stretta sul telefono (etichetta
+   del tema tagliata a destra, importi spezzati su due righe). */
+.ft-appearance-hero {
+    padding: 16px 14px 14px 14px !important;
+}
+
+.ft-appearance-hero-top {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    margin-bottom: 12px;
+}
+
+.ft-appearance-brand {
+    font-size: 1.3rem;
+}
+
+.ft-appearance-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.ft-appearance-kpi {
+    min-width: 0;
+    padding: 10px 10px;
+}
+
+.ft-appearance-kpi-value {
+    font-size: 0.98rem;
+    white-space: nowrap;
 }
 """

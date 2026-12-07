@@ -154,6 +154,12 @@ export default function (component) {
 
   const ids = new Set();
   (d.groups || []).forEach((g) => g.rows.forEach((r) => ids.add(r.id)));
+  // Unione riuscita (Python cambia selection_reset): si esce dalla selezione.
+  // Se invece il popup «Unisci» viene chiuso, selezione e modalità restano.
+  if (state.resetToken !== undefined && d.selection_reset !== state.resetToken) {
+    state.selecting = false; state.picked.clear();
+  }
+  state.resetToken = d.selection_reset;
   for (const id of Array.from(state.picked)) if (!ids.has(id)) state.picked.delete(id);
   if (!ids.size) state.selecting = false;
 
@@ -231,9 +237,8 @@ export default function (component) {
         root.querySelectorAll(".ml-row.sel").forEach((r) => r.classList.remove("sel"));
         sync();
       } else if (act === "merge" && state.picked.size >= 2) {
-        const picked = Array.from(state.picked);
-        state.selecting = false; state.picked.clear();
-        setTriggerValue("merge", picked);
+        // La selezione resta finché l'unione non riesce (vedi selection_reset).
+        setTriggerValue("merge", Array.from(state.picked));
       } else if (act === "more") {
         btn.disabled = true; btn.textContent = "Carico…";
         setTriggerValue("more", Date.now());
@@ -292,6 +297,7 @@ def movement_list(
     more: int = 0,
     more_step: int = 0,
     can_select: bool = True,
+    selection_reset: int = 0,
 ) -> MovementListResult:
     """
     groups: [{label, total, rows: [{id, title, category, icon, rgb, meta,
@@ -305,6 +311,7 @@ def movement_list(
             "more": int(more),
             "more_step": int(more_step),
             "can_select": bool(can_select),
+            "selection_reset": int(selection_reset),
         },
         height="content",
         on_open_change=_noop,

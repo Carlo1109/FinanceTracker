@@ -71,18 +71,84 @@ export default function (component) {
     }
   }
 
+  // Sagome della pagina in caricamento (skeleton): card grigie che pulsano
+  // al posto dello schermo vuoto. Compaiono solo se l'attesa supera un attimo
+  // (cambi pagina veloci: niente lampo) e coprono l'area dei contenuti, non
+  // la barra in alto, il menu del PC o la barra in basso.
+  const skeleton = document.createElement("div");
+  skeleton.id = "ft-skeleton";
+  skeleton.setAttribute("aria-hidden", "true");
+  skeleton.innerHTML = `
+    <div class="sk sk-title"></div>
+    <div class="sk sk-line"></div>
+    <div class="sk sk-hero"></div>
+    <div class="sk-row"><div class="sk sk-card"></div><div class="sk sk-card"></div></div>
+    <div class="sk-row"><div class="sk sk-card"></div><div class="sk sk-card"></div></div>
+    <div class="sk sk-list"></div>`;
+  document.body.appendChild(skeleton);
+  const SKELETON_DELAY_MS = 220;
+  let skeletonTimer = null;
+
+  function placeSkeleton() {
+    const nav = document.querySelector('[data-testid="stColumn"]:has(.ft-navigation-anchor)');
+    const content = nav ? nav.nextElementSibling : document.querySelector('[data-testid="stMainBlockContainer"]');
+    if (!content) return false;
+    const box = content.getBoundingClientRect();
+    const style = getComputedStyle(content);
+    const padL = nav ? 0 : parseFloat(style.paddingLeft) || 0;
+    const padR = nav ? 0 : parseFloat(style.paddingRight) || 0;
+    const top = document.querySelector(".ft-mtop");
+    const topY = top ? top.getBoundingClientRect().bottom + 18 : Math.max(box.top, 0) + 16;
+    skeleton.style.left = box.left + padL + "px";
+    skeleton.style.width = Math.max(box.width - padL - padR, 0) + "px";
+    skeleton.style.top = Math.max(topY, 16) + "px";
+    return true;
+  }
+  function showSkeleton() {
+    if (!placeSkeleton()) return;
+    root.classList.add("ft-skeleton-on");
+  }
+  function hideSkeleton() {
+    clearTimeout(skeletonTimer);
+    root.classList.remove("ft-skeleton-on");
+  }
+
   function stop() {
     root.classList.remove("ft-page-leaving");
     clearTimeout(timer);
+    clearTimeout(quietStopTimer);
+    hideSkeleton();
   }
 
+  // Titolo della pagina aperta: quando cambia, la pagina nuova sta arrivando.
+  const pageTitle = () => {
+    const el = document.querySelector('[data-testid="stMain"] h1');
+    return el && !el.closest('[data-stale="true"]') ? el.textContent.trim() : "";
+  };
+  let leavingTitle = "";
+  let quietStopTimer = null;
+
   function start() {
+    leavingTitle = pageTitle();
     root.classList.add("ft-page-leaving");
     startedAt = performance.now();
     sawStale = false;
     clearTimeout(timer);
     timer = setTimeout(stop, SAFETY_MS);
+    clearTimeout(skeletonTimer);
+    skeletonTimer = setTimeout(showSkeleton, SKELETON_DELAY_MS);
   }
+
+  // Apertura dell'app: la prima pagina si disegna a pezzi. Sagome finché il
+  // contenuto non smette di cambiare per un attimo (al massimo qualche secondo).
+  let bootQuietTimer = null;
+  let booting = !pageTitle();
+  const bootStartedAt = performance.now();
+  function bootSettled() {
+    booting = false;
+    hideSkeleton();
+  }
+  if (booting) showSkeleton();
 
   // Riscontro al tocco: l'elemento premuto prende «ft-pressed» per un attimo
   // (si vede anche con un tocco veloce). Dentro i componenti con stile proprio
@@ -182,7 +248,22 @@ export default function (component) {
     if (litHref === null) syncTab();
     watchMain();
     checkReveal();
-    if (scheduled || !root.classList.contains("ft-page-leaving")) return;
+    if (booting) {
+      if (!root.classList.contains("ft-skeleton-on")) showSkeleton();
+      clearTimeout(bootQuietTimer);
+      const ready = pageTitle();
+      if (performance.now() - bootStartedAt > 6000) bootSettled();
+      else if (ready) bootQuietTimer = setTimeout(bootSettled, 350);
+    }
+    if (!root.classList.contains("ft-page-leaving")) return;
+    // A volte Streamlit toglie la pagina vecchia senza segnarla «stale»: la
+    // nuova è pronta quando ha il suo titolo e smette di cambiare per un attimo.
+    const title = pageTitle();
+    if (title && title !== leavingTitle) {
+      clearTimeout(quietStopTimer);
+      quietStopTimer = setTimeout(stop, 250);
+    }
+    if (scheduled) return;
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
