@@ -276,33 +276,19 @@ body:has([data-testid="stDialog"]) .st-key-ft_mobile_tabbar {
     min-width: 0;
 }
 
-/* "Vuoi tornare indietro?": sopra la barra in basso, a tutta larghezza, fondo pieno. */
-[data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .ft-undo-anchor):not(:has([data-testid="stVerticalBlock"] .ft-undo-anchor)) {
+/* Avviso con «Annulla»: sopra la barra in basso, a tutta larghezza. */
+.st-key-ft_undo {
     left: 12px !important;
     right: 12px !important;
     bottom: calc(84px + env(safe-area-inset-bottom)) !important;
     width: auto !important;
     max-width: none !important;
     z-index: 999995 !important;
-    padding: 14px 14px 8px !important;
-    border-radius: 18px !important;
-    background: var(--ft-menu-bg) !important;
-    box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.35) !important;
-    gap: 6px !important;
 }
 
-.ft-undo-title {
-    margin-top: 8px !important;
-    font-size: 17px !important;
-}
-
-.ft-undo-copy {
-    margin: 2px 0 6px 0 !important;
-}
-
-/* Con il riquadro "torna indietro" aperto, i messaggi salgono sopra di lui. */
-body:has(.ft-undo-anchor) [data-testid="stToastContainer"] {
-    bottom: calc(260px + env(safe-area-inset-bottom)) !important;
+/* Con l'avviso «Annulla» aperto, i messaggi salgono sopra di lui. */
+body:has(.st-key-ft_undo) [data-testid="stToastContainer"] {
+    bottom: calc(156px + env(safe-area-inset-bottom)) !important;
 }
 
 /* Spiegazioni (?): sempre dentro lo schermo, testo che va a capo. */
@@ -607,12 +593,7 @@ input, textarea, select, [data-testid="stSelectbox"] input {
         white-space: nowrap;
     }
 
-    /* Card principale (bilancio). */
-    div:has(> .ft-hero-value) {
-        min-height: 0 !important;
-        padding: 22px 20px !important;
-    }
-
+    /* Card principale (liquidità). */
     .ft-hero-value,
     .ft-hero-value.is-long,
     .ft-hero-value.is-huge {
@@ -735,30 +716,26 @@ input, textarea, select, [data-testid="stSelectbox"] input {
         font-size: 14px !important;
     }
 
-    /* Impostazioni > Aspetto: temi affiancati, colori su una riga. */
-    [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .ft-theme-card),
-    [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .ft-accent-swatch) {
+    /* Impostazioni > Aspetto: temi affiancati. */
+    [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .ft-theme-card) {
         flex-wrap: nowrap !important;
         gap: 8px !important;
     }
 
-    [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .ft-theme-card) > [data-testid="stColumn"],
-    [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .ft-accent-swatch) > [data-testid="stColumn"] {
+    [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .ft-theme-card) > [data-testid="stColumn"] {
         flex: 1 1 0 !important;
         width: auto !important;
         min-width: 0 !important;
     }
 
-    [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .ft-accent-swatch) .stButton > button,
     [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .ft-theme-card) .stButton > button {
         min-height: 38px !important;
         padding: 0 6px !important;
         font-size: 13px !important;
     }
 
-    .ft-accent-orb {
-        width: 44px !important;
-        height: 44px !important;
+    .ft-accent-palette {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     }
 
     /* Data giorno / mese / anno: restano su una riga. */

@@ -21,8 +21,7 @@ class PostePayImporter:
         help_text=(
             "Export movimenti PostePay in Excel (.xlsx / .xls). "
             "Il logo sopra le colonne viene ignorato. "
-            "Se la cartella sembra vuota, passa a 'Tutti i file' "
-            "oppure trascina il file qui."
+            "Se la cartella sembra vuota, scegli «Tutti i file»."
         ),
     )
 

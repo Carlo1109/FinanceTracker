@@ -14,10 +14,10 @@ showWidgetBorder = false
 
 [theme.dark]
 primaryColor = "#60a5fa"
-backgroundColor = "#0b1220"
-secondaryBackgroundColor = "#111a2e"
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#101217"
 textColor = "#eef3ff"
-borderColor = "#334155"
+borderColor = "#2a2e37"
 font = "sans serif"
 baseRadius = "0.75rem"
 buttonRadius = "0.75rem"

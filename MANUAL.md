@@ -156,11 +156,11 @@ Due o più righe **dello stesso conto**: **Seleziona** sopra la lista, tocca le 
 
 ### Annullare
 
-Dopo elimina / unisci / dividi: popup **Annulla** per 15 secondi, non blocca.
+Dopo elimina / unisci / dividi / nuovo movimento: avviso con **Annulla** per 15 secondi, non blocca.
 
 ### Parole chiave
 
-Dopo un Salva, se c’è qualcosa di nuovo da imparare: proponiamo una keyword. **Aggiungi e ricalcola** aggiorna i movimenti ancora automatici. In Impostazioni le editi a mano.
+Se cambi la categoria di un movimento e c’è qualcosa di nuovo da imparare: proponiamo una keyword. **Aggiungi e ricalcola** aggiorna i movimenti ancora automatici. In Impostazioni le editi a mano.
 
 ### PC e telefono con Google Drive
 

@@ -914,6 +914,10 @@ def show_dashboard() -> None:
     top_income = data["top_income"]
     top_income_name, top_income_amount = top_income if top_income else ("Nessuna", 0.0)
 
+    def share_of(amount: float, breakdown: pd.DataFrame, label: str):
+        total = float(breakdown["importo"].sum()) if not breakdown.empty else 0.0
+        return (amount / total * 100, label) if total > 0 else None
+
     s1, s2, s3, s4 = st.columns(4)
     with s1:
         render_info_card(
@@ -921,6 +925,7 @@ def show_dashboard() -> None:
             f"{get_category_icon(top_category)} {top_category}",
             euro(top_amount),
             extra_class="is-expense",
+            share=share_of(top_amount, data["expense_breakdown"], "delle uscite"),
         )
     with s2:
         render_info_card(
@@ -928,6 +933,7 @@ def show_dashboard() -> None:
             f"{get_category_icon(top_income_name)} {top_income_name}",
             euro(top_income_amount),
             extra_class="is-income",
+            share=share_of(top_income_amount, data["income_breakdown"], "delle entrate"),
         )
     with s3:
         render_info_card(

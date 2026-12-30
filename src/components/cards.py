@@ -123,9 +123,9 @@ def sparkline_svg(
           <path d="{area}" style="fill:url(#ftSparkFill)"/>
           <path d="{path}" style="fill:none;stroke:{color};stroke-width:2.4;
                 stroke-linecap:round;vector-effect:non-scaling-stroke"/>
-          <circle cx="{last_x:.1f}" cy="{last_y:.1f}" r="3.6"
-                  style="fill:{color};vector-effect:non-scaling-stroke"/>
         </svg>
+        <span class="ft-spark-dot" style="background:{color};color:{color};
+              left:{last_x / width:.2%};top:{last_y / height:.2%}"></span>
     """
 
 
@@ -147,7 +147,8 @@ def render_hero_card(
     Card principale: valore grande, variazione, contesto e mini andamento.
 
     stats: piccole cifre sotto il valore [(etichetta, valore, colore)].
-    counting: il valore parte nascosto e lo mostra il conteggio (count_up.py).
+    counting: il valore parte nascosto e lo mostra il conteggio (count_up.py);
+    intanto il grafico si disegna da sinistra a destra.
     """
     context_html = (
         f'<div class="ft-hero-context">{html.escape(context)}</div>'
@@ -164,7 +165,10 @@ def render_hero_card(
             if spark_caption
             else ""
         )
-        spark_html = f'<div class="ft-hero-spark">{caption}{spark}</div>'
+        spark_html = (
+            f'<div class="ft-hero-spark{" is-drawing" if counting else ""}">'
+            f'{caption}<div class="ft-spark-box">{spark}</div></div>'
+        )
     stats_html = ""
     if stats:
         stats_html = '<div class="ft-hero-stats">' + "".join(
@@ -272,6 +276,7 @@ def _info_card_body_html(
     subtitle: str | None = None,
     subtitle_color: str = MUTED_COLOR,
     footer: str | None = None,
+    share: tuple[float, str] | None = None,
 ) -> str:
     secondary_value_html = ""
     if secondary_value:
@@ -287,6 +292,16 @@ def _info_card_body_html(
             f'<div class="ft-info-card-sub">'
             f"{_delta_chip(subtitle, subtitle_color)}</div>"
         )
+
+    share_html = ""
+    if share:
+        percent, share_label = share
+        share_html = f"""
+            <div class="ft-info-card-share">
+                <div class="ft-cat-track"><div style="width:{percent:.2f}%"></div></div>
+                <span>{f"{percent:.1f}".replace(".", ",")}% {html.escape(share_label)}</span>
+            </div>
+        """
 
     footer_html = ""
     if footer:
@@ -304,6 +319,7 @@ def _info_card_body_html(
             {html.escape(str(value))}
         </div>
         {secondary_value_html}
+        {share_html}
         {subtitle_html}
         {footer_html}
     """
@@ -318,7 +334,9 @@ def render_info_card(
     footer: str | None = None,
     value_color: str = TEXT_COLOR,
     extra_class: str = "",
+    share: tuple[float, str] | None = None,
 ) -> None:
+    """share: (percentuale, «delle uscite») come barretta sotto l'importo."""
     body = _info_card_body_html(
         title,
         value,
@@ -326,6 +344,7 @@ def render_info_card(
         subtitle=subtitle,
         subtitle_color=subtitle_color,
         footer=footer,
+        share=share,
     )
     classes = " ".join(
         part for part in ("ft-info-card", extra_class) if part

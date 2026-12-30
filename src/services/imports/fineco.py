@@ -16,8 +16,7 @@ class FinecoImporter:
         extensions=(".xlsx", ".xls"),
         help_text=(
             "Export movimenti Fineco in Excel (.xlsx / .xls). "
-            "Se la cartella sembra vuota, passa a 'Tutti i file' "
-            "nel dialog oppure trascina il file qui."
+            "Se la cartella sembra vuota, scegli «Tutti i file»."
         ),
     )
 

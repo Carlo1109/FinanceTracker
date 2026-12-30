@@ -50,7 +50,7 @@ def _close_export_dialog() -> None:
     st.session_state.pop(EXPORT_DIALOG_KEY, None)
 
 
-@st.dialog("Esporta Excel")
+@st.dialog("Esporta Excel", on_dismiss=_close_export_dialog)
 def _export_confirm_dialog(
     df: pd.DataFrame,
     *,

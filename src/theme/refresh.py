@@ -167,7 +167,7 @@ REFRESH_CSS = r"""
 [data-testid="stAppViewContainer"] {
     background:
         radial-gradient(1200px 520px at 12% -12%, rgba(var(--ft-accent-rgb), var(--ft-glow-alpha)), transparent 60%),
-        radial-gradient(900px 480px at 100% 0%, rgba(var(--ft-investment-rgb), 0.06), transparent 60%),
+        radial-gradient(900px 480px at 100% 0%, rgba(var(--ft-investment-rgb), calc(var(--ft-glow-alpha) * 0.4)), transparent 60%),
         linear-gradient(180deg, var(--ft-bg-0) 0%, var(--ft-bg-1) 60%, var(--ft-bg-2) 100%) !important;
     background-attachment: fixed !important;
 }
@@ -388,6 +388,48 @@ div[class*="st-key-ft_report_card"] {
     overflow: visible;
 }
 
+.ft-spark-box {
+    position: relative;
+}
+
+/* Fuori dall'SVG: lì dentro, stirato, il punto diventava un ovale. */
+.ft-spark-dot {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+    border-radius: 999px;
+}
+
+/* All'arrivo sulla Home la linea si disegna mentre la Liquidità conta, poi il
+   punto pulsa una volta. !important: sul telefono le animazioni sono spente. */
+.ft-hero-spark.is-drawing .ft-spark {
+    animation: ft-spark-draw 900ms cubic-bezier(0.4, 0, 0.2, 1) backwards !important;
+}
+
+.ft-hero-spark.is-drawing .ft-spark-dot {
+    animation: ft-spark-pulse 700ms 820ms ease-out backwards !important;
+}
+
+@keyframes ft-spark-draw {
+    from { clip-path: inset(-12px 100% -12px -12px); }
+    to { clip-path: inset(-12px -12px -12px -12px); }
+}
+
+@keyframes ft-spark-pulse {
+    0% { transform: scale(0); box-shadow: 0 0 0 0 currentColor; }
+    45% { transform: scale(1.35); }
+    100% { transform: scale(1); box-shadow: 0 0 0 16px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ft-hero-spark.is-drawing .ft-spark,
+    .ft-hero-spark.is-drawing .ft-spark-dot,
+    .ft-undo-check path {
+        animation: none !important;
+    }
+}
+
 .ft-spark-zero {
     stroke: var(--ft-border-strong);
     stroke-width: 1;
@@ -472,6 +514,12 @@ div[class*="st-key-ft_report_card"] {
 .ft-kpi-value.is-long { font-size: clamp(16px, 10cqi, 27px) !important; }
 .ft-kpi-value.is-huge { font-size: clamp(14px, 8.6cqi, 23px) !important; }
 
+/* Streamlit toglie 16px sotto ai testi: la card «Bilancio» (che non si tocca)
+   veniva più alta delle altre. */
+[data-testid="stMarkdownContainer"]:has(> .ft-kpi-card) {
+    margin-bottom: 0 !important;
+}
+
 /* Spazio tra la riga dei KPI e quella delle card informative. */
 [data-testid="stHorizontalBlock"]:has(.ft-kpi-card) {
     margin-bottom: 4px;
@@ -535,6 +583,27 @@ div[class*="st-key-ft_report_card"] {
 
 .ft-info-card.is-income .ft-info-card-amount {
     color: var(--ft-income) !important;
+}
+
+.ft-info-card-share {
+    --c: var(--ft-danger);
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ft-info-card.is-income .ft-info-card-share {
+    --c: var(--ft-income);
+}
+
+.ft-info-card-share span {
+    color: var(--ft-muted);
 }
 
 .ft-info-card-sub {
@@ -670,6 +739,25 @@ div[class*="st-key-catlist_"] [data-testid="stBidiComponentRegular"] {
 .ft-special-row.is-clickable:hover,
 .ft-cat-row.is-clickable.is-pressed,
 .ft-special-row.is-clickable.is-pressed {
+    background: rgba(var(--ft-accent-rgb), 0.10);
+}
+
+/* ☰: col suggerimento attorno perdeva lo stile dei pulsanti (restava blu notte). */
+:is(.st-key-close_navigation, .st-key-open_navigation) button {
+    background: var(--ft-input-bg) !important;
+    border: 1px solid var(--ft-border) !important;
+}
+
+/* Fetta della ciambella sotto al mouse: la sua riga resta accesa. */
+.ft-cat-row {
+    transition: opacity 140ms ease, background 140ms ease;
+}
+
+.ft-category-scroll.has-active .ft-cat-row:not(.is-on) {
+    opacity: 0.4;
+}
+
+.ft-cat-row.is-on {
     background: rgba(var(--ft-accent-rgb), 0.10);
 }
 
@@ -964,11 +1052,47 @@ div[class*="st-key-catlist_"] [data-testid="stBidiComponentRegular"] {
 /* ================================================================ filtri */
 
 .st-key-ft_filter_bar {
-    padding: 14px 18px 6px 18px;
+    padding: 14px 18px 14px 18px;
     margin-bottom: 6px;
     border-radius: var(--ft-radius);
     background: var(--ft-panel-soft);
     border: 1px solid var(--ft-border);
+}
+
+/* Nuovo movimento: Uscita / Entrata e importo grande. */
+.st-key-ft_entry_type [role="radiogroup"],
+.st-key-ft_entry_type [data-testid="stButtonGroup"] > div {
+    width: 100%;
+}
+
+.st-key-ft_entry_type [data-testid="stButtonGroup"] button {
+    flex: 1 1 0 !important;
+    min-height: 46px !important;
+    --tone-rgb: var(--ft-danger-rgb);
+}
+
+.st-key-ft_entry_type [data-testid="stButtonGroup"] button:last-of-type {
+    --tone-rgb: var(--ft-income-rgb);
+}
+
+.st-key-ft_entry_type.st-key-ft_entry_type [data-testid="stButtonGroup"] button:is([kind*="Active"], [aria-checked="true"]) {
+    background: rgba(var(--tone-rgb), 0.16) !important;
+    border-color: rgba(var(--tone-rgb), 0.6) !important;
+}
+
+.st-key-ft_entry_type.st-key-ft_entry_type [data-testid="stButtonGroup"] button:is([kind*="Active"], [aria-checked="true"]) p {
+    color: rgb(var(--tone-rgb)) !important;
+    font-weight: 800 !important;
+}
+
+.st-key-ft_amount.st-key-ft_amount [data-testid="stTextInputRootElement"] {
+    height: 68px !important;
+}
+
+.st-key-ft_amount.st-key-ft_amount input {
+    font-size: 32px !important;
+    font-weight: 800 !important;
+    font-variant-numeric: tabular-nums;
 }
 
 [data-testid="stPills"] button,
@@ -1114,8 +1238,14 @@ div[data-testid="stExpander"] summary p {
     border-radius: 24px !important;
 }
 
+[data-testid="stColumn"]:has(.ft-navigation-anchor) :is([data-testid="stElementContainer"]:has([data-testid="stPageLink"]), [data-testid="stPageLink"], [data-testid="stPageLink"] > div, [data-testid="stPageLink"] a) {
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
 [data-testid="stColumn"]:has(.ft-navigation-anchor) [data-testid="stPageLink"] a {
     min-height: 42px !important;
+    padding: 0 9px !important;
     margin: 2px 0 !important;
     border-radius: 12px !important;
 }
@@ -1134,9 +1264,11 @@ div[data-testid="stExpander"] summary p {
 /* ================================================================ annulla */
 
 .ft-undo-timer {
-    margin-top: 12px;
-    height: 4px;
-    border-radius: 99px;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
     background: var(--ft-raised);
     overflow: hidden;
 }
@@ -1829,6 +1961,19 @@ h1 {
 
 .ft-info-card-sub {
     margin-top: 6px;
+}
+
+/* Card stretta: barretta sopra, scritta sotto. */
+.ft-info-card-share {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    margin-top: 9px;
+    font-size: 11px;
+}
+
+.ft-info-card-share .ft-cat-track {
+    flex: 0 0 5px;
 }
 
 .ft-info-card .ft-delta {

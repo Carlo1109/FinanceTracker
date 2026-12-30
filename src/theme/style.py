@@ -239,6 +239,18 @@ html, body, [class*="css"], .stApp, .stMarkdown, .stText, .stCaption {
     font-family: var(--ft-font) !important;
 }
 
+/* Un solo carattere per i testi: menu, etichette e pulsanti restavano in
+   quello di Streamlit (Source Sans), accanto ai numeri in Manrope. */
+[data-testid="stMarkdownContainer"],
+[data-testid="stCaptionContainer"],
+[data-testid="stWidgetLabel"],
+[data-testid="stSelectbox"] div,
+[data-testid="stTooltipContent"],
+[role="option"],
+button, input, textarea {
+    font-family: var(--ft-font) !important;
+}
+
 .block-container {
     max-width: 100%;
     padding-top: 0.85rem;
@@ -647,32 +659,95 @@ p, label, span, div, .stCaption {
     color: var(--ft-accent-strong) !important;
 }
 
-[data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .ft-undo-anchor):not(:has([data-testid="stVerticalBlock"] .ft-undo-anchor)) {
+/* Avviso con «Annulla» (elimina, unisci, dividi, nuovo movimento). */
+.st-key-ft_undo {
     position: fixed !important;
     right: 28px !important;
     bottom: 28px !important;
     z-index: 10050 !important;
-    width: min(380px, calc(100vw - 48px)) !important;
-    padding: 16px 16px 10px !important;
+    width: min(420px, calc(100vw - 48px)) !important;
+    flex-wrap: nowrap !important;
+    padding: 10px 10px 12px 18px !important;
     border-radius: 16px !important;
     border: 1px solid var(--ft-border) !important;
-    background: var(--ft-panel) !important;
-    box-shadow: var(--ft-shadow) !important;
+    background: var(--ft-menu-bg) !important;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32) !important;
+    overflow: hidden;
 }
 
-.ft-undo-title {
-    margin-top: 10px;
-    font-family: Fraunces, Georgia, serif;
-    font-size: 1.15rem;
-    font-weight: 700;
+/* Mai sopra a un popup aperto. */
+body:has([data-testid="stDialog"]) .st-key-ft_undo {
+    display: none !important;
+}
+
+.st-key-ft_undo > [data-testid="stElementContainer"]:first-child {
+    flex: 1 1 auto !important;
+    min-width: 0;
+}
+
+/* La linea del tempo va sul bordo in basso del riquadro. */
+.st-key-ft_undo > [data-testid="stElementContainer"]:first-child,
+.st-key-ft_undo > [data-testid="stElementContainer"]:first-child * {
+    position: static !important;
+}
+
+.st-key-ft_undo > [data-testid="stElementContainer"]:first-child .ft-undo-timer {
+    position: absolute !important;
+}
+
+.st-key-ft_undo [data-testid="stMarkdownContainer"] {
+    margin-bottom: 0 !important;
+}
+
+.ft-undo-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14.5px;
+    font-weight: 650;
+    line-height: 1.35;
     color: var(--ft-text);
-    line-height: 1.25;
+    overflow-wrap: anywhere;
 }
 
-.ft-undo-copy {
-    margin: 6px 0 10px 0;
-    font-size: 13px;
-    color: var(--ft-muted);
+.ft-undo-check {
+    --tone-rgb: var(--ft-danger-rgb);
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    padding: 4px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: rgba(var(--tone-rgb), 0.16);
+}
+
+.ft-undo-check.is-income {
+    --tone-rgb: var(--ft-income-rgb);
+}
+
+.ft-undo-check path {
+    fill: none;
+    stroke: rgb(var(--tone-rgb));
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    animation: ft-check-draw 420ms 160ms ease-out backwards;
+}
+
+@keyframes ft-check-draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+}
+
+.st-key-ft_undo button {
+    min-height: 40px !important;
+    padding: 0 10px !important;
+}
+
+.st-key-undo_last_movement button p {
+    font-weight: 800 !important;
+    color: var(--ft-accent-strong) !important;
 }
 
 /* Dialog: overlay semitrasparente, card a tema */
@@ -960,14 +1035,64 @@ div[role="dialog"] button[kind="secondary"] {
     color: var(--ft-accent);
 }
 
+/* Colore: il pulsante mostra quello in uso, la palette si apre toccandolo. */
+.st-key-ft_accent_popover button {
+    min-height: 48px !important;
+    border-radius: 14px !important;
+    border: 1px solid var(--ft-border-strong) !important;
+    background: var(--ft-input-bg) !important;
+    font-weight: 700 !important;
+}
+
+.st-key-ft_accent_popover button::before {
+    content: "";
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    margin-right: 10px;
+    border-radius: 999px;
+    background: linear-gradient(145deg, var(--ft-accent), var(--ft-accent-strong));
+}
+
+[data-testid="stPopoverBody"] {
+    background: var(--ft-menu-bg) !important;
+    border: 1px solid var(--ft-border-strong) !important;
+    border-radius: 18px !important;
+}
+
+[data-testid="stPopoverBody"] > div {
+    background: transparent !important;
+}
+
+.ft-accent-palette {
+    display: grid;
+    grid-template-columns: repeat(6, 64px);
+    gap: 10px 6px;
+}
+
+.ft-accent-palette .ft-accent-swatch {
+    cursor: pointer;
+    border-radius: 14px;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.ft-accent-palette .ft-accent-swatch:hover .ft-accent-orb,
+.ft-accent-palette .ft-accent-swatch.is-pressed .ft-accent-orb {
+    transform: scale(1.1);
+}
+
+.ft-accent-palette .ft-accent-swatch:focus-visible {
+    outline: 2px solid rgba(var(--ft-accent-rgb), 0.6);
+}
+
 .ft-accent-swatch {
     text-align: center;
     padding: 4px 2px 2px 2px;
 }
 
 .ft-accent-orb {
-    width: 52px;
-    height: 52px;
+    width: 40px;
+    height: 40px;
     margin: 0 auto 4px auto;
     border-radius: 999px;
     background: linear-gradient(
@@ -1275,6 +1400,25 @@ li[role="option"] [data-testid="stTooltipHoverTarget"]::after {
 .stApp [data-testid="stFileUploaderDropzone"] button:hover {
     border-color: rgba(var(--ft-accent-rgb), 0.45) !important;
     background: rgba(var(--ft-accent-rgb), 0.08) !important;
+}
+
+/* Streamlit scrive «Upload» e «200MB per file»: qui in italiano. */
+[data-testid="stFileUploaderDropzone"] > span button [data-testid="stMarkdownContainer"] p {
+    font-size: 0 !important;
+}
+
+[data-testid="stFileUploaderDropzone"] > span button [data-testid="stMarkdownContainer"] p::after {
+    content: "Scegli file";
+    font-size: 14px;
+}
+
+[data-testid="stFileUploaderDropzoneInstructions"] span {
+    font-size: 0 !important;
+}
+
+[data-testid="stFileUploaderDropzoneInstructions"] span::after {
+    content: "oppure trascinalo qui";
+    font-size: 14px;
 }
 
 /* Iframe (donut): color-scheme fisso, uguale a quello del documento interno.

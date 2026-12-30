@@ -4,6 +4,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from src.components.clickable_html import clickable_html
 from src.components.export_dialog import (
     open_export_confirm_dialog,
     render_pending_export_dialog,
@@ -62,13 +63,6 @@ BACKUP_EXTENSIONS = {".zip"}
 THEME_HINTS = {
     "dark": "Notturno",
     "light": "Diurno",
-}
-
-ACCENT_BLURBS = {
-    "blue": "Oceano",
-    "green": "Foresta",
-    "amber": "Tramonto",
-    "violet": "Aurora",
 }
 
 CATEGORY_ICONS = [
@@ -189,22 +183,24 @@ def _render_theme_card(theme_id: str, *, selected: bool, accent_hex: str) -> Non
     )
 
 
-def _render_accent_swatch(accent_id: str, *, selected: bool, theme_id: str) -> None:
-    _, accent = resolve_palette(theme_id, accent_id)
-    selected_class = " is-selected" if selected else ""
-    blurb = ACCENT_BLURBS.get(accent_id, accent.label)
-    render_html(
-        f"""
-        <div class="ft-accent-swatch{selected_class}">
-          <div class="ft-accent-orb"
-               style="--ft-orb-a:{accent.accent};--ft-orb-b:{accent.accent_strong};">
-          </div>
-          <div class="ft-accent-name">{accent.label}</div>
-          <div style="font-size:11px;color:var(--ft-muted);margin-top:2px;">
-            {blurb}
-          </div>
-        </div>
-        """
+def _render_accent_palette(theme_id: str, current: str) -> str | None:
+    """Palette dei colori: restituisce quello toccato (o None)."""
+    swatches = []
+    for accent_id in VALID_ACCENTS:
+        _, accent = resolve_palette(theme_id, accent_id)
+        selected = accent_id == current
+        swatches.append(
+            f'''<div class="ft-accent-swatch{" is-selected" if selected else ""}"
+                 data-ft-click="{accent_id}" role="button" tabindex="0"
+                 aria-pressed="{str(selected).lower()}">
+              <div class="ft-accent-orb"
+                   style="--ft-orb-a:{accent.accent};--ft-orb-b:{accent.accent_strong};"></div>
+              <div class="ft-accent-name">{accent.label}</div>
+            </div>'''
+        )
+    return clickable_html(
+        f'<div class="ft-accent-palette">{"".join(swatches)}</div>',
+        key="appearance_accent_palette",
     )
 
 
@@ -819,7 +815,11 @@ _SEND_KEY = "backup_send_prompt"
 _BACKUP_RESULT_KEY = "ft_backup_result"
 
 
-@st.dialog("Backup creato")
+def _close_send_dialog() -> None:
+    st.session_state.pop(_SEND_KEY, None)
+
+
+@st.dialog("Backup creato", on_dismiss=_close_send_dialog)
 def _send_to_drive_dialog() -> None:
     """PC: dopo il backup chiede se inviarlo anche alla cartella condivisa."""
     from pathlib import Path as _Path
@@ -1082,7 +1082,7 @@ def show_settings() -> None:
             _render_appearance_hero(current_theme, current_accent)
 
             st.markdown('<div class="ft-appearance-label">Tema</div>', unsafe_allow_html=True)
-            theme_cols = st.columns(2, gap="medium")
+            theme_cols = st.columns(len(VALID_THEMES), gap="medium")
             for index, theme_id in enumerate(VALID_THEMES):
                 with theme_cols[index]:
                     is_selected = theme_id == current_theme
@@ -1102,27 +1102,17 @@ def show_settings() -> None:
 
             st.markdown(
                 '<div class="ft-appearance-label" style="margin-top:18px;">'
-                "Colori</div>",
+                "Colore</div>",
                 unsafe_allow_html=True,
             )
-            accent_cols = st.columns(len(VALID_ACCENTS), gap="small")
-            for index, accent_id in enumerate(VALID_ACCENTS):
-                with accent_cols[index]:
-                    is_selected = accent_id == current_accent
-                    _render_accent_swatch(
-                        accent_id,
-                        selected=is_selected,
-                        theme_id=current_theme,
-                    )
-                    if st.button(
-                        # Sul telefono 4 pulsanti per riga: etichetta corta.
-                        "In uso" if is_selected else ("Scegli" if IS_ANDROID else "Seleziona"),
-                        key=f"appearance_accent_{accent_id}",
-                        width="stretch",
-                        type="primary" if is_selected else "secondary",
-                        disabled=is_selected,
-                    ):
-                        _apply_appearance(current_theme, accent_id)
+            with st.popover(
+                ACCENTS[current_accent].label,
+                key="ft_accent_popover",
+                width="stretch" if IS_ANDROID else 260,
+            ):
+                picked = _render_accent_palette(current_theme, current_accent)
+            if picked in VALID_ACCENTS and picked != current_accent:
+                _apply_appearance(current_theme, picked)
 
     with tab_accounts:
         st.caption(

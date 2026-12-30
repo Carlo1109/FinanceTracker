@@ -193,6 +193,9 @@ export default function (component) {
     if (litHref === null) syncTab();
     watchMain();
     checkReveal();
+    // Importo a mano: campo di testo (accetta la virgola) col tastierino numerico.
+    const amount = document.querySelector(".st-key-ft_amount input");
+    if (amount) amount.inputMode = "decimal";
     if (!root.classList.contains("ft-page-leaving")) return;
     // A volte Streamlit toglie la pagina vecchia senza segnarla «stale»: la
     // nuova è pronta quando ha il suo titolo e smette di cambiare per un attimo.

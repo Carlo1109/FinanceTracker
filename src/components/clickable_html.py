@@ -23,7 +23,9 @@ export default function (component) {
   if (parentElement.__ftHtml !== markup) {
     parentElement.__ftHtml = markup;
     parentElement.innerHTML = markup;
+    openBars(parentElement);
   }
+  linkRows(parentElement);
   parentElement.onclick = (ev) => {
     const target = ev.target.closest ? ev.target.closest("[data-ft-click]") : null;
     if (!target || !parentElement.contains(target)) return;
@@ -39,6 +41,59 @@ export default function (component) {
       ev.target.click();
     }
   };
+}
+
+// Barre delle categorie: crescono da zero la prima volta che si vedono.
+function openBars(root) {
+  const bars = [...root.querySelectorAll(".ft-cat-track > div")];
+  if (!bars.length || root.__ftOpened) return;
+  root.__ftOpened = true;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const anims = bars.map((bar, i) => {
+    bar.style.transformOrigin = "left";
+    const anim = bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+      { duration: 600, delay: Math.min(i, 8) * 40, fill: "backwards", easing: "cubic-bezier(.3,.7,.2,1)" });
+    anim.pause();
+    return anim;
+  });
+  const io = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    anims.forEach((anim) => anim.play());
+  }, { threshold: 0.15 });
+  io.observe(root);
+}
+
+// Col mouse, riga e fetta della ciambella si accendono insieme (evento
+// «ft-cat», l'altra metà è in charts.py).
+function linkRows(root) {
+  const list = root.querySelector(".ft-category-scroll");
+  const card = list && root.closest('[data-testid="stHorizontalBlock"]');
+  if (!card || root.__ftCard === card) return;
+  root.__ftCard = card;
+  const tell = (name) => card.dispatchEvent(new CustomEvent("ft-cat", { detail: name }));
+  let hovered = null;
+  root.addEventListener("pointerover", (ev) => {
+    if (ev.pointerType !== "mouse") return;
+    const row = ev.target.closest(".ft-cat-row[data-ft-click]");
+    const name = row ? row.dataset.ftClick : null;
+    if (name !== hovered) { hovered = name; tell(name); }
+  });
+  root.addEventListener("pointerleave", () => { if (hovered !== null) { hovered = null; tell(null); } });
+  card.addEventListener("ft-cat", (ev) => {
+    const box = root.querySelector(".ft-category-scroll");
+    if (!box) return;
+    box.classList.toggle("has-active", ev.detail !== null);
+    for (const row of box.querySelectorAll(".ft-cat-row")) {
+      const on = row.dataset.ftClick === ev.detail;
+      row.classList.toggle("is-on", on);
+      if (!on) continue;
+      // Riga fuori vista nell'elenco: scorre l'elenco, mai la pagina.
+      const r = row.getBoundingClientRect(), b = box.getBoundingClientRect();
+      if (r.top < b.top) box.scrollTop -= b.top - r.top;
+      else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+    }
+  });
 }
 """
 

@@ -17,8 +17,7 @@ class PayPalImporter:
         help_text=(
             "Export attività PayPal in CSV (header in riga 1). "
             "Importi con virgola decimale supportati. "
-            "Se la cartella sembra vuota, passa a 'Tutti i file' "
-            "oppure trascina il file qui."
+            "Se la cartella sembra vuota, scegli «Tutti i file»."
         ),
     )
 

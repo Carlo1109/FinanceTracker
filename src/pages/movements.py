@@ -115,17 +115,20 @@ def _show_queued_toast() -> None:
         st.toast(message, duration=4)
 
 
-def _queue_undo(
+def queue_undo(
     *,
     restore: list[dict],
     delete_ids: list[int] | None = None,
     label: str,
+    check: str = "",
 ) -> None:
+    """check: «income» o «expense» disegna una spunta di quel colore."""
     st.session_state[_UNDO_KEY] = {
         "at": time.time(),
         "restore": restore,
         "delete_ids": list(delete_ids or []),
         "label": label,
+        "check": check,
     }
 
 
@@ -164,44 +167,41 @@ def _undo_popup_body() -> None:
 
     remaining = max(_UNDO_TTL_SECONDS - elapsed, 0.5)
     label = str(payload.get("label") or "Ultima azione")
-    with st.container():
+    check = payload.get("check")
+    check_html = (
+        f'<svg class="ft-undo-check is-{check}" viewBox="0 0 24 24" aria-hidden="true">'
+        '<path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg>'
+        if check
+        else ""
+    )
+    with st.container(
+        key="ft_undo", horizontal=True, vertical_alignment="center", gap="small"
+    ):
         render_html(
             f"""
-            <span class="ft-undo-anchor" aria-hidden="true"></span>
-            <div class="ft-undo-card">
-              <div class="ft-appearance-chip" style="width:fit-content;">
-                <span class="ft-appearance-chip-dot"></span>
-                {html.escape(label)}
-              </div>
-              <div class="ft-undo-title">Vuoi tornare indietro?</div>
-              <div class="ft-undo-copy">
-                Sparisce tra pochi secondi se non fai nulla.
-              </div>
-              <div class="ft-undo-timer">
-                <span style="animation-duration:{remaining:.1f}s"></span>
-              </div>
+            <div class="ft-undo-label" role="status">{check_html}<span>{html.escape(label)}</span></div>
+            <div class="ft-undo-timer">
+              <span style="animation-duration:{remaining:.1f}s"></span>
             </div>
             """
         )
-        undo_col, keep_col = st.columns(2)
-        with undo_col:
-            if st.button(
-                "Annulla azione",
-                type="primary",
-                width="stretch",
-                key="undo_last_movement",
-            ):
-                undo_movement_action(
-                    restore=list(payload.get("restore") or []),
-                    delete_ids=list(payload.get("delete_ids") or []),
-                )
-                _close_undo_popup()
-                _queue_toast("Azione annullata")
-                _rerun_app()
-        with keep_col:
-            if st.button("Chiudi", width="stretch", key="undo_keep"):
-                _close_undo_popup()
-                _rerun_app()
+        if st.button("Annulla", type="tertiary", key="undo_last_movement"):
+            undo_movement_action(
+                restore=list(payload.get("restore") or []),
+                delete_ids=list(payload.get("delete_ids") or []),
+            )
+            _close_undo_popup()
+            _queue_toast("Azione annullata")
+            _rerun_app()
+        if st.button(
+            "",
+            type="tertiary",
+            icon=":material/close:",
+            help="Chiudi",
+            key="undo_keep",
+        ):
+            _close_undo_popup()
+            _rerun_app()
 
 
 def _clear_movement_widget_state(movement_id: int) -> None:
@@ -339,8 +339,7 @@ def _merge_movements_dialog(movement_ids: list[int], categories: list[str]) -> N
             else:
                 _close_merge_dialog()
                 st.session_state[_MERGE_DONE_KEY] = st.session_state.get(_MERGE_DONE_KEY, 0) + 1
-                _queue_undo(restore=snapshots, label="Movimenti uniti")
-                _queue_toast(f"Uniti {removed + 1} movimenti")
+                queue_undo(restore=snapshots, label=f"Uniti {removed + 1} movimenti")
                 st.rerun()
     with cancel_col:
         if st.button("Annulla", width="stretch"):
@@ -351,16 +350,17 @@ def _merge_movements_dialog(movement_ids: list[int], categories: list[str]) -> N
 def _queue_keyword_suggestion(
     description: str,
     category: str,
-) -> None:
+) -> bool:
     suggested = suggest_keyword_from_text(description, category)
     if not suggested:
-        return
+        return False
     st.session_state[_KEYWORD_SUGGEST_KEY] = {
         "keyword": suggested,
         "category": category,
         "sample": description,
     }
     st.session_state[_KEYWORD_EDIT_KEY] = suggested
+    return True
 
 
 def _close_keyword_dialog() -> None:
@@ -430,8 +430,9 @@ def _keyword_suggest_dialog(
               line-height:1.45;
               color:var(--ft-muted);
           ">
-            Puoi modificare il testo. Confermando ricalcolo
-            le categorie automatiche.
+            Movimento aggiornato. Con questa regola i prossimi simili
+            vanno da soli in questa categoria. Confermando ricalcolo
+            anche le categorie automatiche.
           </div>
         </div>
         """
@@ -1075,17 +1076,15 @@ def _render_movement_details(
                         delete_movements(practice_ids)
                         _close_movement_dialog()
                         if len(practice_ids) > 1:
-                            _queue_undo(
+                            queue_undo(
                                 restore=snapshots,
                                 label="Pratica eliminata",
                             )
-                            _queue_toast("Pratica eliminata")
                         else:
-                            _queue_undo(
+                            queue_undo(
                                 restore=snapshots,
                                 label="Movimento eliminato",
                             )
-                            _queue_toast("Movimento eliminato")
                         st.rerun()
                 with no_col:
                     if st.button("No", key=f"delete_no_{movement_id}", width="stretch"):
@@ -1111,12 +1110,15 @@ def _render_movement_details(
                 speciale=marked_special,
                 speciale_mesi=spread_months,
             )
-            _queue_keyword_suggestion(
-                str(new_description).strip() or description,
+            # La regola si propone solo se è cambiata la categoria; il popup
+            # dice già «Movimento aggiornato», quindi niente avviso in più.
+            suggested = new_category != original_category and _queue_keyword_suggestion(
+                str(new_description).strip(),
                 new_category,
             )
             _close_movement_dialog()
-            _queue_toast("Movimento aggiornato")
+            if not suggested:
+                _queue_toast("Movimento aggiornato")
             st.rerun()
 
     if short_description := description:
@@ -1262,13 +1264,10 @@ def _render_split_form(
                 st.error(str(error))
             else:
                 _close_movement_dialog()
-                _queue_undo(
+                queue_undo(
                     restore=snapshots,
                     delete_ids=created_ids,
-                    label="Movimento diviso",
-                )
-                _queue_toast(
-                    f"Movimento diviso in {len(created_ids) + 1} parti"
+                    label=f"Movimento diviso in {len(created_ids) + 1} parti",
                 )
                 st.rerun()
     with cancel_col:
@@ -1412,8 +1411,7 @@ def show_movements() -> None:
         )
         filters_box = filter_state.filters_expander(MOVEMENTS_FILTERS)
     else:
-        render_section_title("Filtri")
-        filters_box = styled_panel()
+        filters_box = st.container(key="ft_filter_bar")
     category_label = lambda name: (  # noqa: E731
         name if name == "Tutte" else f"{get_category_icon(name)} {name}"
     )
@@ -1488,7 +1486,7 @@ def show_movements() -> None:
             category_select()
         else:
             # PC: due righe come in Home (Periodo · Conti · Tipo, poi
-            # Categoria · Cerca); mese o date sotto la prima riga.
+            # Categoria · Cerca · pulsanti); mese o date sotto la prima riga.
             c1, c2, c3 = st.columns([1.15, 1.6, 1.25], gap="medium")
             with c1:
                 period_select()
@@ -1497,7 +1495,9 @@ def show_movements() -> None:
             with c3:
                 types_pills()
             period_fields()
-            cat_col, search_col = st.columns([1.15, 2.85], gap="medium")
+            cat_col, search_col, buttons_col = st.columns(
+                [1.15, 1.6, 1.25], gap="medium", vertical_alignment="bottom"
+            )
             with cat_col:
                 category_select()
             with search_col:
@@ -1507,7 +1507,10 @@ def show_movements() -> None:
                     placeholder="Lidl, PayPal, Trenitalia...",
                     key="movements_search",
                 )
-        filter_state.render_buttons(MOVEMENTS_FILTERS)
+            with buttons_col:
+                filter_state.render_buttons(MOVEMENTS_FILTERS)
+        if IS_ANDROID:
+            filter_state.render_buttons(MOVEMENTS_FILTERS)
 
     # Da qui in poi contano solo i filtri applicati.
     applied = st.session_state.get(f"{MOVEMENTS_FILTERS}__applied", applied)
@@ -1632,7 +1635,8 @@ def show_movements() -> None:
     balance_color = INCOME_COLOR if balance >= 0 else EXPENSE_COLOR
     saldo_color = INCOME_COLOR if account_saldo >= 0 else EXPENSE_COLOR
 
-    render_section_title("Riepilogo")
+    if IS_ANDROID:
+        render_section_title("Riepilogo")
     if is_loan_category(selected_category):
         loan_summary = loan_flow_summary(
             filtered_df,

@@ -1092,7 +1092,8 @@ def add_manual_movement(
     notes: str = "",
     speciale: bool = False,
     speciale_mesi: int = 0,
-) -> None:
+) -> int:
+    """Salva il movimento e ne restituisce l'id."""
     signed_amount = (
         abs(amount)
         if movement_type == "Entrata"
@@ -1104,7 +1105,7 @@ def add_manual_movement(
     movement_hash = f"manual-{uuid.uuid4()}"
 
     with get_connection() as conn:
-        conn.execute(
+        cursor = conn.execute(
             """
             INSERT INTO movements (
                 movement_hash,
@@ -1148,6 +1149,7 @@ def add_manual_movement(
             ),
         )
         conn.commit()
+    return int(cursor.lastrowid)
 
 
 def get_movement(movement_id: int) -> dict[str, Any] | None:

@@ -1,5 +1,39 @@
 # Changelog
 
+## v2.3.0
+
+Form «Nuovo movimento» rifatto, un solo avviso con «Annulla», tema scuro nero pieno, dodici colori in una palette, Home animata e popup che non si accavallano più.
+
+### Interfaccia
+
+- **Nuovo movimento** rifatto: Uscita/Entrata come due pulsanti rosso e verde, importo grande e vuoto, categoria proposta dalle parole chiave mentre compili la descrizione, conto a pillole già sull'ultimo usato a mano, note e spesa speciale in «Altri dettagli». Dopo il salvataggio il form si svuota e l'avviso ha una spunta verde (entrata) o rossa (uscita)
+- **Un solo avviso** dopo elimina, unisci, dividi e nuovo movimento: compatto, con **Annulla** (prima messaggio e riquadro insieme)
+- La regola «Parola chiave» si propone solo se hai cambiato categoria
+- PC: Movimenti con filtri e riepilogo più compatti; voce attiva del menu larga quanto il menu
+- Importa dati: pulsante e istruzioni in italiano, una volta sola
+- Aspetto: il tema **Scuro** ora è nero pieno (prima blu notte), adatto agli schermi OLED
+- Aspetto: dodici colori invece di quattro, in una palette che si apre toccando il colore in uso
+- Home: il grafico della Liquidità si disegna mentre il numero conta, poi il punto finale pulsa una volta
+- Home: ciambella e barre delle categorie si riempiono quando compaiono; su PC, col mouse, fetta e riga si accendono insieme
+- Home: **Spesa principale** e **Fonte principale** mostrano la quota sul totale con una barretta
+- Un solo carattere per menu, etichette e pulsanti, lo stesso dei numeri (prima due simili mescolati)
+- Le animazioni nuove rispettano «riduci animazioni» del sistema
+
+### Correzioni
+
+- Chiudendo con la X **Esporta Excel** o **Backup creato**, il popup ricompariva e aprirne un altro mandava la pagina in errore
+- Nuovo movimento: premendo due volte Salva si creava un doppione
+- Nuovo movimento: su alcuni sistemi «12,50» diventava 1250
+- Home su PC: la card Bilancio era più alta delle altre
+- Android: nella card Liquidità etichetta e importo erano più rientrati del grafico
+
+### Build
+
+- `parse_euro` in `src/utils/formatting.py`: legge gli importi scritti a mano («12,50», «12.50», «1.234,56»)
+- `add_manual_movement` restituisce l'id del movimento, per poterlo annullare
+- Nuovi test: `tests/test_manual_entry.py` e `tests/test_theme.py`
+- Screenshot del README rifatti, con «Nuovo movimento» e «Aspetto» in più
+
 ## v2.2.1
 
 Pulsanti che si accendono solo quando servono, la pagina che scorre da sola fino a ciò che compare, tono dell'app su schede e selezioni, barra in basso sfocata e diverse correzioni.

@@ -8,7 +8,11 @@ DEFAULT_THEME = "dark"
 DEFAULT_ACCENT = "blue"
 
 VALID_THEMES = ("dark", "light")
-VALID_ACCENTS = ("blue", "green", "amber", "violet")
+VALID_ACCENTS = (
+    # In ordine di tinta, come si vedono nella palette.
+    "blue", "indigo", "violet", "magenta", "pink", "orange",
+    "amber", "lime", "green", "teal", "cyan", "slate",
+)
 
 
 _settings_cache: tuple[object, dict[str, str]] | None = None

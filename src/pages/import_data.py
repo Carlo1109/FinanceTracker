@@ -274,12 +274,6 @@ def show_import_data() -> None:
             )
         else:
             st.session_state.pop(IMPORT_PREVIEW_KEY, None)
-            expected = ", ".join(sorted(allowed_extensions))
-            st.info(
-                f"Seleziona un file {info.label} ({expected}) per vedere "
-                "l’anteprima."
-                + ("" if IS_ANDROID else " Puoi anche trascinarlo sulla zona di upload.")
-            )
 
     if not uploaded_file:
         return

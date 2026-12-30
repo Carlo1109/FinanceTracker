@@ -16,8 +16,7 @@ class RevolutImporter:
         extensions=(".csv",),
         help_text=(
             "Export Revolut in CSV (header in riga 1). "
-            "Se la cartella sembra vuota, passa a 'Tutti i file' "
-            "nel dialog oppure trascina il file qui."
+            "Se la cartella sembra vuota, scegli «Tutti i file»."
         ),
     )
 

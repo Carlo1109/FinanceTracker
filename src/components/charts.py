@@ -199,10 +199,20 @@ function drawDonut(root, data) {
   }
   center(-1);
   let timer = null;
+  // Fetta e riga dell'elenco si accendono insieme: si parlano con l'evento
+  // «ft-cat» sulla riga di colonne che le contiene (l'altra metà è in
+  // clickable_html.py).
+  const card = root.getRootNode().host && root.getRootNode().host.closest('[data-testid="stHorizontalBlock"]');
+  const tell = (label) => { if (card) card.dispatchEvent(new CustomEvent("ft-cat", { detail: label })); };
+  root.__ftFocus = (label) => center(segs.findIndex((s) => s.label === label));
+  if (card && root.__ftCard !== card) {
+    root.__ftCard = card;
+    card.addEventListener("ft-cat", (ev) => root.__ftFocus(ev.detail));
+  }
   paths.forEach((p) => {
     const i = Number(p.dataset.i);
-    p.addEventListener("pointerenter", () => { if (!touch) center(i); });
-    p.addEventListener("pointerleave", () => { if (!touch) center(-1); });
+    p.addEventListener("pointerenter", () => { if (!touch) { center(i); tell(segs[i].label); } });
+    p.addEventListener("pointerleave", () => { if (!touch) { center(-1); tell(null); } });
     p.addEventListener("click", (ev) => {
       ev.stopPropagation();
       center(i);
@@ -212,6 +222,32 @@ function drawDonut(root, data) {
   });
   svg.addEventListener("click", () => center(-1));
   root.appendChild(svg);
+  if (!root.__ftOpened) openDonut(root, svg, paths, cx, cy, (r + ri) / 2, thick);
+}
+
+// Prima apertura: la ciambella si completa girando, quando arriva sullo
+// schermo. Una volta sola: non a ogni filtro o ridimensionamento.
+function openDonut(root, svg, paths, cx, cy, mid, thick) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const id = "m" + Math.random().toString(36).slice(2);
+  const mask = el("mask", { id, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: cx * 2, height: cy * 2 }, svg);
+  const ring = el("circle", {
+    cx, cy, r: mid, fill: "none", stroke: "#fff", "stroke-width": thick + 12,
+    pathLength: 1, "stroke-dasharray": "1 1", transform: `rotate(-90 ${cx} ${cy})`,
+  }, mask);
+  const g = el("g", { mask: `url(#${id})` });
+  svg.insertBefore(g, svg.firstChild);
+  paths.forEach((p) => g.appendChild(p));
+  const anim = ring.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 700, easing: "cubic-bezier(.3,.7,.2,1)" });
+  anim.pause();
+  anim.onfinish = () => g.removeAttribute("mask");
+  const io = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    root.__ftOpened = true;
+    anim.play();
+  }, { threshold: 0.25 });
+  io.observe(svg);
 }
 
 /* ---------------------------------------------------------------- linee / barre */

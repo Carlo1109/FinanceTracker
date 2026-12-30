@@ -11,11 +11,12 @@ FinanceTracker è un'app sviluppata in Python per gestire le proprie finanze per
 - 🏦 Liquidità reale per conto (trasferimenti e saldo iniziale inclusi)
 - ⭐ Spese speciali (ripartizione su mesi o esclusione dalla media giornaliera)
 - 🔁 Trasferimenti interni e anticipi & recuperi fuori da entrate/uscite
-- 📥 Import estratti conto (Fineco, Revolut, PostePay, PayPal) e inserimento manuale
+- 📥 Import estratti conto (Fineco, Revolut, PostePay, PayPal)
+- ✍️ **Nuovo movimento** a mano: categoria proposta dalla descrizione, ultimo conto usato già scelto, «Annulla» dopo il salvataggio
 - 🏷️ Categorie e parole chiave per la categorizzazione automatica
 - ☁️ **PC ↔ telefono con Google Drive**: il backup si invia a una cartella di Drive e si unisce dall'altra parte; arrivano anche modifiche e cancellazioni (vince la più recente)
 - 💾 Backup / ripristino e export Excel brandizzato
-- 🎨 Tema chiaro e scuro, quattro colori d'accento
+- 🎨 Tema scuro (nero pieno) e chiaro, dodici colori d'accento
 - 📱 App Android con interfaccia pensata per il touch
 - 🔒 I dati restano sul tuo dispositivo, senza account; Google Drive solo se lo usi tu per i backup
 
@@ -52,6 +53,10 @@ Build, firma e dettagli tecnici: **[android/README.md](android/README.md)**.
 
 ![Movimenti](screenshots/movements.png)
 
+### Nuovo movimento
+
+![Nuovo movimento](screenshots/new-movement.png)
+
 ### Report
 
 ![Report](screenshots/report.png)
@@ -63,6 +68,10 @@ Build, firma e dettagli tecnici: **[android/README.md](android/README.md)**.
 ### Importa dati
 
 ![Importa dati](screenshots/import.png)
+
+### Tema e colori
+
+![Tema e colori](screenshots/appearance.png)
 
 ### Android
 
