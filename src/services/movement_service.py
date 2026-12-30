@@ -22,16 +22,15 @@ KNOWN_ACCOUNTS = [
     "PostePay",
     "Contanti",
     "PayPal",
-    "Altro",
 ]
 
 
 def account_choices(*extra: str) -> list[str]:
-    """Conti noti + eventuali conti già presenti nei dati."""
+    """Conti noti + eventuali conti già presenti nei dati («Altro» non si propone)."""
     seen: list[str] = []
     for name in [*extra, *KNOWN_ACCOUNTS]:
         cleaned = str(name or "").strip()
-        if cleaned and cleaned not in seen:
+        if cleaned and cleaned != "Altro" and cleaned not in seen:
             seen.append(cleaned)
     return seen
 

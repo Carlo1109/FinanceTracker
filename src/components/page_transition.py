@@ -132,6 +132,14 @@ export default function (component) {
   }
   watchMain();
 
+  // Campo appena scritto e tocco immediato su un'altra pagina: uscendo dal
+  // campo Streamlit rieseguiva la pagina di prima e il cambio andava perso
+  // (barra su Home, pagina ferma). Il campo resta attivo e sparisce con la
+  // sua pagina: quel testo non inviato si sarebbe perso comunque.
+  document.addEventListener("mousedown", (event) => {
+    if (event.target.closest && event.target.closest('[data-testid="stPageLink"] a[href]')) event.preventDefault();
+  }, true);
+
   // Tocco su un link di pagina (menu del PC, barra in basso del telefono).
   document.addEventListener("click", (event) => {
     const link = event.target.closest ? event.target.closest('[data-testid="stPageLink"] a[href]') : null;

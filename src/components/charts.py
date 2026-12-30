@@ -216,11 +216,12 @@ function drawDonut(root, data) {
     p.addEventListener("click", (ev) => {
       ev.stopPropagation();
       center(i);
+      tell(segs[i].label);
       clearTimeout(timer);
-      timer = setTimeout(() => center(-1), 3200);
+      timer = setTimeout(() => { center(-1); tell(null); }, 3200);
     });
   });
-  svg.addEventListener("click", () => center(-1));
+  svg.addEventListener("click", () => { center(-1); tell(null); });
   root.appendChild(svg);
   if (!root.__ftOpened) openDonut(root, svg, paths, cx, cy, (r + ri) / 2, thick);
 }

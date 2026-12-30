@@ -51,3 +51,8 @@ def test_segno_importo_manuale():
     df = ms.load_movements().set_index("descrizione")
     assert df.loc["Rimborso", "importo"] == 30
     assert df.loc["Cena", "importo"] == -30
+
+
+def test_altro_non_e_tra_i_conti_proposti():
+    assert "Altro" not in ms.account_choices("Altro", "Fineco")
+    assert ms.account_choices("Fineco")[0] == "Fineco"

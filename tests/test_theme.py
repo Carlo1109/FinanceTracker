@@ -2,7 +2,7 @@
 
 from src.pages.settings import THEME_HINTS
 from src.services import settings_service as settings
-from src.theme.style import _root_vars_css
+from src.theme.style import _bars_color, _root_vars_css
 from src.theme.tokens import ACCENTS, ACCENTS_LIGHT, THEMES
 
 
@@ -15,3 +15,8 @@ def test_il_tema_nero_tolto_diventa_scuro():
     settings.set_setting("theme", "oled")
     assert settings.get_theme_mode() == "dark"
     assert "color-scheme: dark" in _root_vars_css("dark", "cyan")
+
+
+def test_barre_android_del_colore_del_tema():
+    assert _bars_color("dark", "pink") == "#000000"
+    assert _bars_color("light", "blue") == "#e5eefb"

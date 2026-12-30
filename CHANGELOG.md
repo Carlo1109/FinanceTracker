@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.3.1
+
+### Interfaccia
+
+- Android: aprendo la tastiera, il campo in cui scrivi si porta al centro dello schermo (anche nei popup)
+- Android, Home: toccando una fetta della ciambella si accende anche la sua riga nell'elenco, come su PC col mouse
+- Android: barra di stato, barra di navigazione, schermata di avvio e schermata di blocco seguono il tema chiaro o scuro (prima sempre blu)
+- Nuovo movimento: tolto «Altro» dai conti
+
+### Correzioni
+
+- Scrivendo in un campo e toccando subito un'altra pagina (es. Home), la barra cambiava ma la pagina restava la stessa, svuotata
+
 ## v2.3.0
 
 Form «Nuovo movimento» rifatto, un solo avviso con «Annulla», tema scuro nero pieno, dodici colori in una palette, Home animata e popup che non si accavallano più.

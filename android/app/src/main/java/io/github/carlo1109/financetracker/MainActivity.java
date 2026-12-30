@@ -27,6 +27,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
@@ -89,6 +90,8 @@ public class MainActivity extends Activity {
 
     private static final String PREFS = "ft_prefs";
     private static final String KEY_LOCK = "lock_enabled";
+    private static final String KEY_BARS_COLOR = "bars_color";
+    private static final String KEY_BARS_LIGHT = "bars_light";
     private static final long RELOCK_AFTER_MS = 30_000;
 
     private static final int AUTH_UNLOCK = 0;
@@ -122,6 +125,7 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private WebView webView;
     private View lockOverlay;
+    private TextView lockTitle;
     private ValueCallback<Uri[]> pendingFileCallback;
     private FolderStorage storage;
     private SharedPreferences prefs;
@@ -134,6 +138,11 @@ public class MainActivity extends Activity {
     private boolean skipRelockOnce;
     private long pausedAt;
 
+    // Colore del tema scelto nell'app: barre di sistema, avvio e blocco.
+    // Salvato, perché all'avvio Python non ha ancora letto le impostazioni.
+    private int barsColor;
+    private boolean barsLight;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -143,9 +152,10 @@ public class MainActivity extends Activity {
 
         storage = new FolderStorage(this);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        barsColor = prefs.getInt(KEY_BARS_COLOR, Color.BLACK);
+        barsLight = prefs.getBoolean(KEY_BARS_LIGHT, false);
 
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor("#0B1220"));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             // Da Android 11 gestiamo noi gli spazi di barre e tastiera
             // (su Android 15 è comunque obbligatorio: edge-to-edge).
@@ -166,6 +176,7 @@ public class MainActivity extends Activity {
         root.addView(lockOverlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
+        applyThemeColor();
 
         if (isLockEnabled()) {
             setSecureWindow(true);
@@ -179,7 +190,7 @@ public class MainActivity extends Activity {
 
     private void createWebView() {
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#0B1220"));
+        webView.setBackgroundColor(barsColor);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
         WebSettings settings = webView.getSettings();
@@ -751,6 +762,33 @@ public class MainActivity extends Activity {
             return result.toString();
         }
 
+        // --- barre di sistema ---
+
+        /** Colore del tema dell'app (chiamata da style.py). */
+        @JavascriptInterface
+        public void setBarsColor(String color, boolean light) {
+            int parsed;
+            try {
+                parsed = Color.parseColor(color);
+            } catch (IllegalArgumentException e) {
+                return;
+            }
+            runOnUiThread(() -> {
+                barsColor = parsed;
+                barsLight = light;
+                prefs.edit()
+                        .putInt(KEY_BARS_COLOR, parsed)
+                        .putBoolean(KEY_BARS_LIGHT, light)
+                        .apply();
+                applyThemeColor();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    // Android se lo ricorda per la schermata col logo del prossimo avvio.
+                    getSplashScreen().setSplashScreenTheme(
+                            light ? R.style.AppThemeLight : R.style.AppTheme);
+                }
+            });
+        }
+
         // --- blocco con impronta / PIN ---
 
         @JavascriptInterface
@@ -943,7 +981,6 @@ public class MainActivity extends Activity {
         LinearLayout overlay = new LinearLayout(this);
         overlay.setOrientation(LinearLayout.VERTICAL);
         overlay.setGravity(Gravity.CENTER);
-        overlay.setBackgroundColor(Color.parseColor("#0B1220"));
         overlay.setClickable(true); // blocca i tocchi verso l'app sotto
         overlay.setVisibility(View.GONE);
 
@@ -954,12 +991,11 @@ public class MainActivity extends Activity {
         logoParams.bottomMargin = dp(20);
         overlay.addView(logo, logoParams);
 
-        TextView title = new TextView(this);
-        title.setText("FinanceTracker è bloccata");
-        title.setTextColor(Color.parseColor("#EEF3FF"));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        title.setGravity(Gravity.CENTER);
-        overlay.addView(title);
+        lockTitle = new TextView(this);
+        lockTitle.setText("FinanceTracker è bloccata");
+        lockTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        lockTitle.setGravity(Gravity.CENTER);
+        overlay.addView(lockTitle);
 
         Button unlockButton = new Button(this);
         unlockButton.setText("Sblocca");
@@ -978,6 +1014,31 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ sistema
+
+    /** Barre e schermata di blocco del colore dell'app, con icone e testo leggibili. */
+    @SuppressWarnings("deprecation") // su Android 10-14 servono ancora i metodi vecchi
+    private void applyThemeColor() {
+        root.setBackgroundColor(barsColor);
+        if (webView != null) {
+            webView.setBackgroundColor(barsColor);
+        }
+        lockOverlay.setBackgroundColor(barsColor);
+        lockTitle.setTextColor(Color.parseColor(barsLight ? "#0B1324" : "#EEF3FF"));
+        getWindow().setStatusBarColor(barsColor);
+        getWindow().setNavigationBarColor(barsColor);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                controller.setSystemBarsAppearance(barsLight ? mask : 0, mask);
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(barsLight
+                    ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                    : 0);
+        }
+    }
 
     /** Il contenuto resta fuori da barra di stato, barra di navigazione e tastiera (Android 11+). */
     private static void applySystemBarInsets(View view) {

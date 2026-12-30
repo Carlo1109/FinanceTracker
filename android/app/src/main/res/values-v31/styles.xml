@@ -11,4 +11,10 @@
         <item name="android:windowSplashScreenBackground">@color/ft_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
     </style>
+
+    <!-- Avvio col tema chiaro (scelto da MainActivity, Android 12+). -->
+    <style name="AppThemeLight" parent="AppTheme">
+        <item name="android:windowBackground">@color/ft_background_light</item>
+        <item name="android:windowSplashScreenBackground">@color/ft_background_light</item>
+    </style>
 </resources>

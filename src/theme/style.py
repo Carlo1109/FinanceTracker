@@ -14,12 +14,25 @@ from src.theme.tokens import resolve_palette
 from src.utils.platform import IS_ANDROID
 
 
-def _sync_streamlit_native_theme(theme_id: str) -> None:
+def _bars_color(theme_id: str, accent_id: str) -> str:
+    """Colore in cima alla pagina: lo sfondo con l'alone dell'accento (refresh.py)."""
+    theme, accent = resolve_palette(theme_id, accent_id)
+    glow = float(theme.glow_alpha) * 0.6
+    base = [int(theme.bg_0[i : i + 2], 16) for i in (1, 3, 5)]
+    tint = [int(value) for value in accent.accent_rgb.split(",")]
+    return "#" + "".join(
+        f"{round(b + (t - b) * glow):02x}" for b, t in zip(base, tint)
+    )
+
+
+def _sync_streamlit_native_theme(theme_id: str, accent_id: str) -> None:
     """
     Allinea il tema nativo Streamlit (select, uploader, …) alla preferenza FT.
 
     Lo sfondo custom via CSS non basta: Baseweb legge Light/Dark da
     localStorage. Se non coincide, i widget restano neri sul tema chiaro.
+    Nell'app Android colora anche le barre di sistema, e salva il colore per
+    la prossima schermata di avvio (index.html).
     """
     desired = "Light" if theme_id == "light" else "Dark"
     st.html(
@@ -28,6 +41,11 @@ def _sync_streamlit_native_theme(theme_id: str) -> None:
         <script>
         (function () {{
           const desired = {desired!r};
+          if (window.FTAndroid && window.FTAndroid.setBarsColor) {{
+            const boot = {{ color: "{_bars_color(theme_id, accent_id)}", light: desired === "Light" }};
+            window.localStorage.setItem("ft-boot-theme", JSON.stringify(boot));
+            window.FTAndroid.setBarsColor(boot.color, boot.light);
+          }}
           const path = window.location.pathname || "/";
           const key = "stActiveTheme-" + path + "-v2";
           const payload = JSON.stringify(desired);
@@ -181,7 +199,7 @@ def apply_theme(
     theme_id = theme_id or get_theme_mode()
     accent_id = accent_id or get_accent()
 
-    _sync_streamlit_native_theme(theme_id)
+    _sync_streamlit_native_theme(theme_id, accent_id)
 
     root_css = _root_vars_css(theme_id, accent_id)
     if st.session_state.get(PRIVACY_KEY):
