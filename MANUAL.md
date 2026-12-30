@@ -125,6 +125,8 @@ Fineco: se reimporti, la stessa riga (stesso hash) si salta. Un **Autorizzato** 
 
 Dashboard e Movimenti: più conti, Entrate / Uscite / Investimenti, mese o **intervallo**. Nessun filtro conti/tipi = tutti.
 
+In Movimenti la **ricerca** si somma ai filtri: con «Questo mese» e un conto scelti, «Lidl» cerca solo lì. Premendo Invio si applicano anche i filtri scelti ma non ancora applicati.
+
 Anticipi & Recuperi e trasferimenti **non** compaiono se filtri solo Entrate o Uscite: non sono operativi. Per vederli, tipo vuoto (tutti) o categoria Anticipi & Recuperi.
 
 ### Report

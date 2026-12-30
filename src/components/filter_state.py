@@ -5,7 +5,8 @@ I widget dei filtri sono una bozza: la pagina usa solo i valori applicati,
 salvati a parte in session_state. Così:
 
 - cambiare periodo, conto o tipo non ricalcola nulla finché non si preme
-  «Applica filtri» (sul telefono la tendina si chiude);
+  «Applica filtri» (sul telefono la tendina si chiude) o non si cerca una
+  parola in Movimenti;
 - chiudendo la tendina senza applicare, la bozza torna ai filtri applicati;
 - «Azzera» rimette nessun filtro;
 - i filtri applicati restano anche cambiando pagina (Streamlit invece
@@ -109,7 +110,7 @@ def prepare(name: str, defaults: dict[str, Any]) -> dict[str, Any]:
     return dict(applied)
 
 
-def _apply(name: str) -> None:
+def apply(name: str) -> None:
     defaults = st.session_state.get(_defaults_key(name), {})
     st.session_state[_applied_key(name)] = {
         key: st.session_state.get(key, default)
@@ -206,6 +207,6 @@ def render_buttons(name: str) -> None:
             key=f"{name}__apply_btn",
             type="primary",
             icon=":material/check:",
-            on_click=_apply,
+            on_click=apply,
             args=(name,),
         )

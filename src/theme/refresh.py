@@ -137,6 +137,8 @@ REFRESH_CSS = r"""
     background: rgba(var(--ft-accent-rgb), 0.14) !important;
 }
 
+.ft-cat-row.is-clickable:active,
+.ft-special-row.is-clickable:active,
 .ft-cat-row.is-clickable.ft-pressed,
 .ft-special-row.is-clickable.ft-pressed {
     background: rgba(var(--ft-accent-rgb), 0.10);
@@ -735,11 +737,12 @@ div[class*="st-key-catlist_"] [data-testid="stBidiComponentRegular"] {
     border-radius: 12px;
 }
 
-.ft-cat-row.is-clickable:hover,
-.ft-special-row.is-clickable:hover,
-.ft-cat-row.is-clickable.is-pressed,
-.ft-special-row.is-clickable.is-pressed {
-    background: rgba(var(--ft-accent-rgb), 0.10);
+/* Solo con un mouse vero: sul telefono :hover resta attivo dopo il tocco. */
+@media (hover: hover) {
+    .ft-cat-row.is-clickable:hover,
+    .ft-special-row.is-clickable:hover {
+        background: rgba(var(--ft-accent-rgb), 0.10);
+    }
 }
 
 /* ☰: col suggerimento attorno perdeva lo stile dei pulsanti (restava blu notte). */

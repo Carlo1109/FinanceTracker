@@ -604,6 +604,26 @@ def _applied_date(applied: dict, prefix: str, fallback: date) -> date:
         return fallback
 
 
+def _search_mask(df: pd.DataFrame, term: str) -> pd.Series:
+    """Righe che contengono il testo cercato, preso alla lettera."""
+    mask = pd.Series(False, index=df.index)
+    for column in (
+        "descrizione",
+        "descrizione_completa",
+        "categoria",
+        "account",
+        "notes",
+        "importo",
+    ):
+        mask |= (
+            df[column]
+            .fillna("")
+            .astype(str)
+            .str.contains(term, case=False, regex=False)
+        )
+    return mask
+
+
 def _movement_filter_summary(
     accounts: list[str],
     *,
@@ -1400,14 +1420,16 @@ def show_movements() -> None:
 
     search = None
     if IS_ANDROID:
-        # Telefono: la ricerca resta sempre a portata di dito (e filtra
-        # subito), gli altri filtri stanno in un riquadro richiudibile e si
-        # applicano col pulsante.
+        # Telefono: la ricerca resta sempre a portata di dito, gli altri
+        # filtri stanno in un riquadro richiudibile. Cercare applica anche
+        # i filtri scelti ma non ancora applicati.
         search = st.text_input(
             "Cerca",
             placeholder="🔎  Cerca: Lidl, PayPal, Trenitalia…",
             key="movements_search",
             label_visibility="collapsed",
+            on_change=filter_state.apply,
+            args=(MOVEMENTS_FILTERS,),
         )
         filters_box = filter_state.filters_expander(MOVEMENTS_FILTERS)
     else:
@@ -1501,11 +1523,13 @@ def show_movements() -> None:
             with cat_col:
                 category_select()
             with search_col:
-                # La ricerca filtra subito, senza «Applica filtri».
+                # Cercare applica anche i filtri scelti ma non ancora applicati.
                 search = st.text_input(
                     "Cerca",
                     placeholder="Lidl, PayPal, Trenitalia...",
                     key="movements_search",
+                    on_change=filter_state.apply,
+                    args=(MOVEMENTS_FILTERS,),
                 )
             with buttons_col:
                 filter_state.render_buttons(MOVEMENTS_FILTERS)
@@ -1568,52 +1592,28 @@ def show_movements() -> None:
         )
 
     search_term = (search or "").strip()
+    filtered_df = filter_by_accounts(df, selected_accounts)
+    filtered_df = filter_by_movement_types(filtered_df, selected_types)
+    if selected_category != "Tutte":
+        filtered_df = filtered_df[
+            filtered_df["categoria"] == selected_category
+        ]
     if search_term:
-        filtered_df = df.copy()
-    elif period_mode == "Mese specifico" and selected_month != "Tutti":
-        filtered_df = df[df["mese"] == selected_month].copy()
+        filtered_df = filtered_df[_search_mask(filtered_df, search_term)]
+
+    if period_mode == "Mese specifico" and selected_month != "Tutti":
+        filtered_df = filtered_df[
+            filtered_df["mese"] == selected_month
+        ].copy()
     elif period_mode == PERIOD_CUSTOM and custom_start and custom_end:
         start = pd.Timestamp(custom_start).normalize()
         end = pd.Timestamp(custom_end).normalize()
         if end < start:
             start, end = end, start
-        dated = normalize_date_column(df)
+        dated = normalize_date_column(filtered_df)
         filtered_df = dated[
             dated["data"].between(start, end, inclusive="both")
         ].copy()
-    else:
-        filtered_df = df.copy()
-
-    filtered_df = filter_by_accounts(filtered_df, selected_accounts)
-    filtered_df = filter_by_movement_types(filtered_df, selected_types)
-
-    if selected_category != "Tutte":
-        filtered_df = filtered_df[
-            filtered_df["categoria"] == selected_category
-        ].copy()
-
-    if search_term:
-        mask = (
-            filtered_df["descrizione"]
-            .fillna("")
-            .str.contains(search_term, case=False, na=False)
-            | filtered_df["descrizione_completa"]
-            .fillna("")
-            .str.contains(search_term, case=False, na=False)
-            | filtered_df["categoria"]
-            .fillna("")
-            .str.contains(search_term, case=False, na=False)
-            | filtered_df["account"]
-            .fillna("")
-            .str.contains(search_term, case=False, na=False)
-            | filtered_df["notes"]
-            .fillna("")
-            .str.contains(search_term, case=False, na=False)
-            | filtered_df["importo"]
-            .astype(str)
-            .str.contains(search_term, case=False, na=False)
-        )
-        filtered_df = filtered_df[mask].copy()
 
     metrics = calculate_financial_metrics(filtered_df)
     total_income = metrics["entrate"]
@@ -1724,9 +1724,7 @@ def show_movements() -> None:
             )
 
     account_label = accounts_chip_label(selected_accounts, accounts)
-    if search_term:
-        found_suffix = " (ricerca su tutti i mesi)"
-    elif period_label == "Quest'anno":
+    if period_label == "Quest'anno":
         found_suffix = f" ({today.year})"
     elif period_mode == PERIOD_CUSTOM:
         found_suffix = " (intervallo)"
@@ -1738,6 +1736,8 @@ def show_movements() -> None:
         found_suffix += f" · {account_label}"
     if selected_types:
         found_suffix += f" · {types_chip_label(selected_types)}"
+    if selected_category != "Tutte":
+        found_suffix += f" · {selected_category}"
 
     loan_chip_practices = loan_practices(df)
     list_df = collapse_closed_loan_rows(
@@ -1957,7 +1957,7 @@ def show_movements() -> None:
     st.markdown("")
     export_month = (
         None
-        if period_mode != "Mese specifico" or search_term
+        if period_mode != "Mese specifico"
         else str(selected_month)
     )
     export_account = (
@@ -1969,9 +1969,7 @@ def show_movements() -> None:
         month=export_month,
         account=export_account,
     )
-    if search_term:
-        context = f"Ricerca «{search_term}»"
-    elif period_label == "Quest'anno":
+    if period_label == "Quest'anno":
         context = f"Anno {today.year}"
     elif period_mode == PERIOD_CUSTOM and custom_start and custom_end:
         context = f"{custom_start.strftime('%d/%m/%y')} – {custom_end.strftime('%d/%m/%y')}"
@@ -1983,6 +1981,10 @@ def show_movements() -> None:
         context += f" · {accounts_chip_label(selected_accounts, accounts)}"
     if selected_types:
         context += f" · {types_chip_label(selected_types)}"
+    if selected_category != "Tutte":
+        context += f" · {selected_category}"
+    if search_term:
+        context = f"Ricerca «{search_term}» · {context}"
     if st.button(
         "Esporta Excel",
         type="secondary",

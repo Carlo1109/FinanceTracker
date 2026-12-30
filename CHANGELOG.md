@@ -9,10 +9,13 @@
 - Android, Home: toccando una fetta della ciambella si accende anche la sua riga nell'elenco, come su PC col mouse
 - Android: barra di stato, barra di navigazione, schermata di avvio e schermata di blocco seguono il tema chiaro o scuro (prima sempre blu)
 - Nuovo movimento: tolto «Altro» dai conti
+- Movimenti: la **ricerca** si somma a tutti i filtri, periodo compreso (prima cercava sempre in tutti i mesi), e applica anche quelli scelti ma non ancora applicati
 
 ### Correzioni
 
 - Scrivendo in un campo e toccando subito un'altra pagina (es. Home), la barra cambiava ma la pagina restava la stessa, svuotata
+- Movimenti: cercando caratteri come «(» o «*» la pagina andava in errore
+- Android, Home: le righe sotto la ciambella e le spese speciali non restano più evidenziate dopo il tocco, come quelle di Movimenti
 
 ## v2.3.0
 
