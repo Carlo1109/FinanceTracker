@@ -236,16 +236,16 @@ ACCENTS_LIGHT: dict[str, AccentPalette] = {
 }
 
 THEMES: dict[str, ThemePalette] = {
-    # Nero pieno: sugli schermi OLED i pixel neri restano spenti.
+    # Quasi nero con un tocco di blu: il nero pieno era troppo duro su PC.
     "dark": ThemePalette(
         id="dark",
         label="Scuro",
-        bg_0="#000000",
-        bg_1="#000000",
-        bg_2="#000000",
-        panel="rgba(16, 18, 23, 0.92)",
-        panel_soft="rgba(20, 22, 28, 0.80)",
-        panel_solid="#101217",
+        bg_0="#07090e",
+        bg_1="#080a10",
+        bg_2="#0a0d14",
+        panel="#11151d",
+        panel_soft="#10141c",
+        panel_solid="#11151d",
         raised="rgba(148, 163, 184, 0.08)",
         border="rgba(148, 163, 184, 0.12)",
         border_strong="rgba(148, 163, 184, 0.22)",
@@ -255,10 +255,10 @@ THEMES: dict[str, ThemePalette] = {
         nav_text="#c3cde0",
         shadow="0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px -18px rgba(0, 0, 0, 0.65)",
         shadow_soft="0 10px 24px -14px rgba(0, 0, 0, 0.55)",
-        glow_alpha="0",
-        scrollbar="#2a2e37",
-        input_bg="#08090c",
-        menu_bg="#14161c",
+        glow_alpha="0.09",
+        scrollbar="#242b38",
+        input_bg="#0a0d13",
+        menu_bg="#161b25",
         field_border="rgba(148, 163, 184, 0.22)",
         income="#34d399",
         income_rgb="52, 211, 153",

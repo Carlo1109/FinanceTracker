@@ -4,6 +4,7 @@
 
 ### Interfaccia
 
+- Tema **Scuro**: quasi nero con un tocco di blu, più morbido del nero pieno della 2.3.0; torna un leggero alone del colore scelto
 - Android: aprendo la tastiera, il campo in cui scrivi si porta al centro dello schermo (anche nei popup)
 - Android, Home: toccando una fetta della ciambella si accende anche la sua riga nell'elenco, come su PC col mouse
 - Android: barra di stato, barra di navigazione, schermata di avvio e schermata di blocco seguono il tema chiaro o scuro (prima sempre blu)

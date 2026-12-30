@@ -16,7 +16,7 @@ FinanceTracker è un'app sviluppata in Python per gestire le proprie finanze per
 - 🏷️ Categorie e parole chiave per la categorizzazione automatica
 - ☁️ **PC ↔ telefono con Google Drive**: il backup si invia a una cartella di Drive e si unisce dall'altra parte; arrivano anche modifiche e cancellazioni (vince la più recente)
 - 💾 Backup / ripristino e export Excel brandizzato
-- 🎨 Tema scuro (nero pieno) e chiaro, dodici colori d'accento
+- 🎨 Tema scuro e chiaro, dodici colori d'accento
 - 📱 App Android con interfaccia pensata per il touch
 - 🔒 I dati restano sul tuo dispositivo, senza account; Google Drive solo se lo usi tu per i backup
 

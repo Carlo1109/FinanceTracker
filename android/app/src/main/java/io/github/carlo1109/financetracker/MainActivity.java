@@ -152,7 +152,7 @@ public class MainActivity extends Activity {
 
         storage = new FolderStorage(this);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        barsColor = prefs.getInt(KEY_BARS_COLOR, Color.BLACK);
+        barsColor = prefs.getInt(KEY_BARS_COLOR, getColor(R.color.ft_background));
         barsLight = prefs.getBoolean(KEY_BARS_LIGHT, false);
 
         root = new FrameLayout(this);

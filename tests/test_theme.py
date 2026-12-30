@@ -18,5 +18,5 @@ def test_il_tema_nero_tolto_diventa_scuro():
 
 
 def test_barre_android_del_colore_del_tema():
-    assert _bars_color("dark", "pink") == "#000000"
+    assert _bars_color("dark", "blue") == "#0c111b"
     assert _bars_color("light", "blue") == "#e5eefb"
