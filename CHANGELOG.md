@@ -1,5 +1,24 @@
 # Changelog
 
+## v2.4.0
+
+Import del conto BancoPosta e animazione di caricamento che si vede anche sul telefono.
+
+### Interfaccia
+
+- Importa dati: nuova origine **BancoPosta Excel** per la lista movimenti del conto (diversa da quella della carta PostePay); «BancoPosta» è anche tra i conti di Nuovo movimento
+- Importa dati e backup (**Unisci**, **Sostituisci tutto**): animazione di caricamento dal tocco fino alla fine, che copre la pagina per evitare doppi tocchi. Prima sul telefono non compariva
+
+### Correzioni
+
+- Importa dati: il file BancoPosta scelto come PostePay veniva letto male (spese come entrate, accrediti a zero); ora un messaggio indica l'origine giusta
+- Android, Categorie: «Aggiorna» resta su una riga (prima «Aggiorn-a»)
+- Android: i pulsanti con spiegazione, come «Sostituisci tutto», vanno a capo invece di finire tagliati
+
+### Build
+
+- Nuovi test per l'import BancoPosta in `tests/test_imports.py`
+
 ## v2.3.1
 
 ### Interfaccia

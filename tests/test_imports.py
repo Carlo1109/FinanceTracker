@@ -1,8 +1,10 @@
 """Import degli estratti conto: lettura file, categorie, niente duplicati."""
 
 import io
+from datetime import datetime
 
 import pandas as pd
+import pytest
 from openpyxl import Workbook
 
 from src.services.imports import get_importer_by_label
@@ -92,6 +94,39 @@ def test_postepay_excel(uploaded_file):
     assert len(df) == 1
     assert df.iloc[0]["importo"] == -3.2
     assert df.iloc[0]["categoria"] == "Trasporti"
+
+
+def _bancoposta_file(uploaded_file):
+    data = _xlsx(
+        [
+            ["Conto BancoPosta n.: 000000000000"],
+            ["Saldo contabile: +100,00 Euro"],
+            [],
+            ["Data Contabile", "Data Valuta", "Addebiti (euro)", "Accrediti (euro)", "Descrizione operazioni"],
+            [datetime(2026, 12, 9), datetime(2026, 12, 4), 200, None, "PAGAMENTO POS   CONAD"],
+            [datetime(2026, 12, 15), datetime(2026, 12, 15), None, 1500.5, "STIPENDIO/PENSIONE Da AZIENDA"],
+        ],
+        header_row=6,
+    )
+    return uploaded_file("ListaMovimenti.xlsx", data)
+
+
+def test_bancoposta_excel(uploaded_file):
+    df = get_importer_by_label("BancoPosta Excel").parse(_bancoposta_file(uploaded_file))
+
+    assert len(df) == 2, "intestatario e saldo non sono movimenti"
+    spesa = df[df["tipo"] == "Uscita"].iloc[0]
+    assert spesa["importo"] == -200, "gli addebiti, positivi nel file, sono uscite"
+    assert spesa["data"] == pd.Timestamp("2026-12-04")
+    assert spesa["descrizione"] == "PAGAMENTO POS CONAD"
+    entrata = df[df["tipo"] == "Entrata"].iloc[0]
+    assert entrata["importo"] == 1500.5
+    assert entrata["categoria"] == "Stipendio"
+
+
+def test_postepay_rifiuta_il_file_bancoposta(uploaded_file):
+    with pytest.raises(ValueError, match="BancoPosta Excel"):
+        get_importer_by_label("PostePay Excel").parse(_bancoposta_file(uploaded_file))
 
 
 def test_reimport_non_crea_duplicati(uploaded_file):

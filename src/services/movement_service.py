@@ -20,6 +20,7 @@ KNOWN_ACCOUNTS = [
     "Fineco",
     "Revolut",
     "PostePay",
+    "BancoPosta",
     "Contanti",
     "PayPal",
 ]

@@ -11,7 +11,7 @@ FinanceTracker è un'app sviluppata in Python per gestire le proprie finanze per
 - 🏦 Liquidità reale per conto (trasferimenti e saldo iniziale inclusi)
 - ⭐ Spese speciali (ripartizione su mesi o esclusione dalla media giornaliera)
 - 🔁 Trasferimenti interni e anticipi & recuperi fuori da entrate/uscite
-- 📥 Import estratti conto (Fineco, Revolut, PostePay, PayPal)
+- 📥 Import estratti conto (Fineco, Revolut, PostePay, BancoPosta, PayPal)
 - ✍️ **Nuovo movimento** a mano: categoria proposta dalla descrizione, ultimo conto usato già scelto, «Annulla» dopo il salvataggio
 - 🏷️ Categorie e parole chiave per la categorizzazione automatica
 - ☁️ **PC ↔ telefono con Google Drive**: il backup si invia a una cartella di Drive e si unisce dall'altra parte; arrivano anche modifiche e cancellazioni (vince la più recente)

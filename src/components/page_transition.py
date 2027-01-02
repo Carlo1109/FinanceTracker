@@ -18,9 +18,16 @@ Funziona anche per i cambi di pagina da codice (st.switch_page).
 Qui c'è anche il riscontro al tocco (classe ``ft-pressed``, stile in
 refresh.py e nei componenti): è lo script caricato una volta sola per tutta
 l'app.
+
+E l'animazione di caricamento di import e backup (stile «ft-busy» in refresh.py):
+sul telefono Python, mentre lavora, non riesce ad aggiornare lo schermo,
+quindi st.spinner non compare mai e l'attesa va mostrata da qui.
 """
 
 from __future__ import annotations
+
+import html
+from uuid import uuid4
 
 import streamlit as st
 
@@ -194,6 +201,53 @@ export default function (component) {
     }
   }
 
+  // Import e backup: animazione dal tocco (o dal file scelto) fino a quando
+  // Python ha finito, cioè quando cambia il segno «ft-run-done».
+  const BUSY_MIN_MS = 600;
+  const BUSY_MAX_MS = 120000;
+  const runDone = () => document.querySelector(".ft-run-done")?.dataset || {};
+  let busy = null;
+  function startBusy(text, waitsFile) {
+    stopBusy();
+    const el = document.createElement("div");
+    el.id = "ft-busy";
+    el.setAttribute("role", "status");
+    const card = document.createElement("div");
+    card.className = "ft-busy-card";
+    card.textContent = text;
+    el.appendChild(card);
+    document.body.appendChild(el);
+    busy = { el, waitsFile, run: runDone().run, file: runDone().file, path: location.pathname, at: performance.now(), timer: setTimeout(stopBusy, BUSY_MAX_MS) };
+  }
+  function stopBusy() {
+    if (!busy) return;
+    clearTimeout(busy.timer);
+    busy.el.remove();
+    busy = null;
+  }
+  function checkBusy() {
+    if (!busy || busy.ending) return;
+    const { run, file } = runDone();
+    // Cambiando file Streamlit fa prima un giro senza file: quello non conta.
+    const finished = (run && run !== busy.run && (!busy.waitsFile || (file && file !== busy.file)))
+      || document.querySelector('[data-testid="stFileChipIconError"]')
+      || location.pathname !== busy.path
+      || document.querySelector('[data-testid="stException"]');
+    if (!finished) return;
+    busy.ending = true;
+    clearTimeout(busy.timer);
+    // Import velocissimo: resta un attimo, altrimenti sarebbe solo un lampo.
+    busy.timer = setTimeout(stopBusy, Math.max(0, BUSY_MIN_MS - (performance.now() - busy.at)));
+  }
+  document.addEventListener("change", (event) => {
+    if (event.target.files?.length && event.target.closest(".st-key-ft_import_file")) startBusy("Analisi del file…", true);
+  }, true);
+  document.addEventListener("click", (event) => {
+    if (event.target.closest?.(".st-key-ft_import_confirm button:not(:disabled)")) startBusy("Importazione in corso…");
+    if (event.target.closest?.(".st-key-backup_merge button")) startBusy("Unisco il backup…");
+    if (event.target.closest?.(".st-key-backup_replace button")) startBusy("Ripristino il backup…");
+  }, true);
+
   // Fine: la pagina vecchia (elementi "stale") non c'è più.
   let scheduled = false;
   new MutationObserver(() => {
@@ -201,6 +255,7 @@ export default function (component) {
     if (litHref === null) syncTab();
     watchMain();
     checkReveal();
+    checkBusy();
     // Importo a mano: campo di testo (accetta la virgola) col tastierino numerico.
     const amount = document.querySelector(".st-key-ft_amount input");
     if (amount) amount.inputMode = "decimal";
@@ -226,7 +281,7 @@ export default function (component) {
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["data-stale"],
+    attributeFilter: ["data-stale", "data-run"],
   });
 }
 """
@@ -244,3 +299,16 @@ _page_transition = st.components.v2.component(
 def mount_page_transition() -> None:
     """Da chiamare una volta per esecuzione, prima del contenuto della pagina."""
     _page_transition(key="ft_page_transition", data={}, height=0)
+
+
+def mark_run_done(file_id: str = "") -> None:
+    """
+    In fondo alla pagina: dice allo script di togliere l'animazione «ft-busy».
+
+    Con st.rerun() non ci si arriva, quindi resta fino alla pagina aggiornata.
+    """
+    st.markdown(
+        f'<span class="ft-run-done" data-run="{uuid4().hex}" '
+        f'data-file="{html.escape(file_id)}" hidden></span>',
+        unsafe_allow_html=True,
+    )

@@ -117,7 +117,7 @@ Nel **Report**, scheda **Spese speciali**: la Netflix compare in ognuno dei 12 m
 
 ### Importare
 
-Fineco, PostePay, Revolut, PayPal, più l’inserimento manuale. Scegli il **conto**.
+Fineco, PostePay, BancoPosta, Revolut, PayPal, più l’inserimento manuale. Scegli il **conto**.
 
 Fineco: se reimporti, la stessa riga (stesso hash) si salta. Un **Autorizzato** può diventare **Contabilizzato** (stesso importo, stesso esercente, date entro 2 giorni). Categoria e note tue restano, anche se l’Autorizzato l’avevi già modificato (es. cambiando la categoria). Se rinomini la descrizione l’app non riconosce più l’esercente: in quel caso, se resta un doppione, uniscili. Se due coppie sono ambigue, inserisce e segnala «da rivedere».
 

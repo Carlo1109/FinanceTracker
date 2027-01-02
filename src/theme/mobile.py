@@ -255,8 +255,9 @@ body:has([data-testid="stDialog"]) .st-key-ft_mobile_tabbar {
     overscroll-behavior-y: contain;
 }
 
-/* Testo dei pulsanti: se non ci sta va a capo invece di finire con "…". */
-.stButton > button,
+/* Testo dei pulsanti: se non ci sta va a capo invece di finire con "…".
+   Senza «>»: con una spiegazione (help) il pulsante è annidato più a fondo. */
+.stButton button,
 .stDownloadButton > button,
 [data-testid="stFormSubmitButton"] > button {
     height: auto !important;
@@ -264,7 +265,7 @@ body:has([data-testid="stDialog"]) .st-key-ft_mobile_tabbar {
     padding-right: 10px !important;
 }
 
-.stButton > button *,
+.stButton button *,
 .stDownloadButton > button *,
 [data-testid="stFormSubmitButton"] > button * {
     white-space: normal !important;
@@ -714,6 +715,17 @@ input, textarea, select, [data-testid="stSelectbox"] input {
     .stButton > button {
         min-height: 40px !important;
         font-size: 14px !important;
+    }
+
+    /* «Aggiorna» su una riga sola: se serve si allarga la colonna (prima «Aggiorn-a»). */
+    [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .ft-movement-title):not(:has(.ft-movement-card))
+    > [data-testid="stColumn"]:has(.st-key-recalculate_categories) {
+        flex: 0 0 auto !important;
+        min-width: max(28%, 84px) !important;
+    }
+
+    .st-key-recalculate_categories .stButton > button * {
+        white-space: nowrap !important;
     }
 
     /* Impostazioni > Aspetto: temi affiancati. */

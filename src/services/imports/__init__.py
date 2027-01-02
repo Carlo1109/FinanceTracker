@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from src.services.imports.bancoposta import BancoPostaImporter
 from src.services.imports.base import BankImporter, BankImporterInfo
 from src.services.imports.fineco import FinecoImporter
 from src.services.imports.paypal import PayPalImporter
@@ -11,6 +12,7 @@ _IMPORTERS: list[BankImporter] = [
     FinecoImporter(),
     RevolutImporter(),
     PostePayImporter(),
+    BancoPostaImporter(),
     PayPalImporter(),
 ]
 

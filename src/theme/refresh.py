@@ -1293,6 +1293,62 @@ div[data-testid="stExpander"] summary p {
     to { transform: scaleX(0); }
 }
 
+/* ================================================================ import */
+
+/* Attesa di import e backup (creata da page_transition.py): copre la pagina, così
+   non si tocca niente a metà. La barra è uno pseudo-elemento perché sul
+   telefono gli elementi «ft-» hanno le animazioni spente (mobile.py). */
+#ft-busy {
+    position: fixed;
+    inset: 0;
+    z-index: 1000000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ft-dialog-overlay);
+}
+
+.ft-busy-card {
+    width: min(280px, calc(100vw - 56px));
+    box-sizing: border-box;
+    padding: 24px;
+    border-radius: 18px;
+    border: 1px solid var(--ft-border);
+    background: var(--ft-menu-bg);
+    color: var(--ft-text);
+    font: 700 16px var(--ft-font);
+    text-align: center;
+}
+
+.ft-busy-card::after {
+    content: "";
+    display: block;
+    height: 4px;
+    margin-top: 18px;
+    border-radius: 4px;
+    background: linear-gradient(var(--ft-accent), var(--ft-accent)) no-repeat
+        rgba(var(--ft-accent-rgb), 0.18);
+    background-size: 40% 100%;
+    animation: ft-busy-slide 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes ft-busy-slide {
+    from { background-position: 0 0; }
+    to { background-position: 100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ft-busy-card::after {
+        animation: none;
+        background-size: 100% 100%;
+    }
+}
+
+/* Su PC c'è già l'animazione sopra: niente doppione. */
+body:has(#ft-busy) [data-testid="stSpinner"] {
+    display: none !important;
+}
+
 /* ================================================================ report */
 
 /* Risparmio diviso in investito e liquidità (parti dello stesso totale). */

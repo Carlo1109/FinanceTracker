@@ -14,6 +14,7 @@ from src.components.cards import (
     render_section_title,
     styled_panel,
 )
+from src.components.page_transition import mark_run_done
 from src.services.categories import get_category_icon
 from src.services.imports import get_importer_by_label, list_importers
 from src.services.movement_service import preview_movements, save_movements
@@ -23,6 +24,7 @@ from src.utils.platform import IS_ANDROID
 
 IMPORT_RESULT_KEY = "import_last_result"
 IMPORT_PREVIEW_KEY = "import_preview_payload"
+IMPORT_FILE_ID_KEY = "import_file_id"
 
 
 def _file_signature(uploaded_file) -> str:
@@ -195,6 +197,11 @@ def _render_import_wow(result: dict) -> None:
 
 
 def show_import_data() -> None:
+    _show_import_page()
+    mark_run_done(st.session_state.get(IMPORT_FILE_ID_KEY, ""))
+
+
+def _show_import_page() -> None:
     st.title("Importa dati")
     st.caption(
         "Importa movimenti da file esterni. "
@@ -222,9 +229,13 @@ def show_import_data() -> None:
         info = importer.info
         allowed_extensions = {ext.lower() for ext in info.extensions}
 
-        uploaded_file = st.file_uploader(
-            f"File {info.label}",
-            type=None,
+        with st.container(key="ft_import_file"):
+            uploaded_file = st.file_uploader(
+                f"File {info.label}",
+                type=None,
+            )
+        st.session_state[IMPORT_FILE_ID_KEY] = (
+            uploaded_file.file_id if uploaded_file else ""
         )
         if IS_ANDROID:
             # Sul telefono niente trascinamento: basta dire dove prendere il file.
@@ -325,6 +336,7 @@ def show_import_data() -> None:
             "Conferma import",
             width="stretch",
             type="primary",
+            key="ft_import_confirm",
             disabled=not can_import,
         )
     if confirm_clicked:

@@ -13,6 +13,7 @@ from src.components.cards import (
     render_html,
     styled_panel,
 )
+from src.components.page_transition import mark_run_done
 from src.database.db import DB_PATH
 from src.services.backup_service import (
     build_backup_bytes,
@@ -1004,6 +1005,8 @@ def _render_backup_section() -> None:
     if result:
         st.success(result, icon="✅")
         st.toast(result, icon="✅")
+
+    mark_run_done()
 
 
 def _render_android_storage_info() -> None:

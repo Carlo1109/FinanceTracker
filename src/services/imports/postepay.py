@@ -57,6 +57,13 @@ class PostePayImporter:
 
         # Se i nomi sotto il logo sono vuoti/Unnamed, usa posizioni A/B/C/D
         if amount_col is None or description_col is None or len(date_cols) < 1:
+            # Senza questo controllo il file del conto BancoPosta veniva letto
+            # lo stesso, con spese come entrate e accrediti a zero.
+            if df.isin(["Addebiti (euro)"]).any(axis=None):
+                raise ValueError(
+                    "Questo è un file del conto BancoPosta, non della PostePay: "
+                    "scegli l'origine «BancoPosta Excel»."
+                )
             cols = list(df.columns)
             if len(cols) < 4:
                 raise ValueError(
